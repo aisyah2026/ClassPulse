@@ -1,6 +1,6 @@
 // Session overview: join info (QR + code), question list, live controls.
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import {
@@ -21,21 +21,29 @@ import { usePolling } from '../../services/usePolling'
 
 export default function SessionOverview() {
   const { sessionId } = useParams()
-  // Stable fetcher so usePolling keeps its 5-second interval (an inline arrow
+  // Stable fetchers so usePolling keeps its intervals (an inline arrow
   // would restart the poll, and refetch, on every render).
   const fetchCurrentSession = useCallback(() => fetchSession(sessionId), [sessionId])
-  const { data: session } = usePolling(fetchCurrentSession, 5000)
-  const [questions, setQuestions] = useState(null)
+  const fetchSessionQuestions = useCallback(() => fetchQuestions(sessionId), [sessionId])
+  const { data: session, error: sessionError } = usePolling(fetchCurrentSession, 5000)
+  // Poll questions too so statuses stay current while a session is live.
+  const { data: questions, error: questionsError } = usePolling(fetchSessionQuestions, 5000)
 
-  useEffect(() => {
-    fetchQuestions(sessionId).then(setQuestions)
-  }, [sessionId])
-
+  if (sessionError || questionsError) {
+    return (
+      <div className={CONTAINER}>
+        <EmptyState
+          title="Session unavailable"
+          description="Could not reach the ClassPulse backend. Check that it is running, then refresh this page."
+        />
+      </div>
+    )
+  }
   if (!session) return <Spinner />
 
-  // Build the join URL from the browser hostname so phones on the same
-  // Wi-Fi can open it (not hardcoded to localhost).
-  const joinUrl = `${window.location.protocol}//${window.location.hostname}:5173/join?code=${session.joinCode}`
+  // Build the join URL from the browser location so phones on the same
+  // Wi-Fi can open it (works on any port or host the app is served from).
+  const joinUrl = `${window.location.origin}/join?code=${session.joinCode}`
 
   return (
     <div className="pb-24">

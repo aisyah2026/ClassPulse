@@ -29,8 +29,9 @@ export default function StudentJoin() {
     e.preventDefault()
     setError(null)
     const trimmed = code.trim().toUpperCase()
-    if (trimmed.length < 4) {
-      setError('Enter the join code shown by your teacher.')
+    // Backend join codes are exactly 6 characters ([A-Z2-9], no I/1/O/0).
+    if (trimmed.length !== 6) {
+      setError('The join code has 6 letters — check with your teacher.')
       return
     }
     setBusy(true)

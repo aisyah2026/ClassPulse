@@ -36,7 +36,10 @@ export default function QuestionCreate() {
   const [text, setText] = useState('')
   const [options, setOptions] = useState(['', '', '', ''])
   const [correctIndex, setCorrectIndex] = useState(0)
-  const [answerKey, setAnswerKey] = useState('')
+  // MCQ: answerKey is the correct option letter (backend contract), the note is separate.
+  const answerKeyLetter = 'ABCD'[correctIndex]
+  const [answerKey, setAnswerKey] = useState('') // short-answer expected answer text
+  const [answerKeyNote, setAnswerKeyNote] = useState('') // teacher-only note (MCQ or short)
   const [rubric, setRubric] = useState('')
   const [listening, setListening] = useState(false)
   const [error, setError] = useState(null)
@@ -77,7 +80,7 @@ export default function QuestionCreate() {
     if (!text.trim()) errs.text = 'Question text is required.'
     if (type === 'mcq') {
       if (options.some((o) => !o.trim())) errs.options = 'All answer options must be filled.'
-      if (!answerKey.trim()) errs.answerKey = 'Provide the correct answer.'
+      // answerKey is derived from correctIndex, so nothing extra to check here.
     } else if (!answerKey.trim() && !rubric.trim()) {
       errs.answerKey = 'Provide an expected answer or a marking rubric.'
     }
@@ -90,7 +93,13 @@ export default function QuestionCreate() {
     if (Object.keys(errs).length > 0) return
     setBusy(true)
     try {
-      // Part 4: POST to the Java backend; launch/end become backend actions.
+      // Part 4: POST this payload to the Java backend; launch/end become backend actions.
+      // MCQ: answerKey = correct option letter ("A"-"D") per MultipleChoiceQuestion's contract.
+      const payload =
+        type === 'mcq'
+          ? { sessionId, type, text, options, answerKey: answerKeyLetter, answerKeyNote }
+          : { sessionId, type, text, answerKey, answerKeyNote, rubric }
+      void payload
       await new Promise((r) => setTimeout(r, 300))
       navigate(`/sessions/${sessionId}/live`)
     } finally {
@@ -207,10 +216,9 @@ export default function QuestionCreate() {
           {type === 'mcq' && (
             <Input
               label="Answer key note (visible to you only)"
-              value={answerKey}
-              onChange={(e) => setAnswerKey(e.target.value)}
-              placeholder="Why option A is correct"
-              error={formErrors.answerKey}
+              value={answerKeyNote}
+              onChange={(e) => setAnswerKeyNote(e.target.value)}
+              placeholder={`Why option ${answerKeyLetter} is correct`}
             />
           )}
         </Card>

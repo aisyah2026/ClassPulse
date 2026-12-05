@@ -11,6 +11,7 @@ import {
   PageHeader,
   StatusBadge,
   Spinner,
+  EmptyState,
   MetricCard,
   QuestionRow,
   LiveDot,
@@ -26,9 +27,20 @@ export default function LiveClassroom() {
   // Stable fetchers so each usePolling keeps its 2-second interval.
   const fetchSessionQuestions = useCallback(() => fetchQuestions(sessionId), [sessionId])
   const fetchSessionStats = useCallback(() => fetchAnalytics(sessionId), [sessionId])
-  const { data: questions } = usePolling(fetchSessionQuestions, 2000)
-  const { data: stats } = usePolling(fetchSessionStats, 2000)
+  const { data: questions, error: questionsError } = usePolling(fetchSessionQuestions, 2000)
+  const { data: stats, error: statsError } = usePolling(fetchSessionStats, 2000)
 
+  // Surface polling failures instead of spinning forever (e.g. backend down).
+  if (questionsError || statsError) {
+    return (
+      <div className={CONTAINER}>
+        <EmptyState
+          title="Live updates unavailable"
+          description="Could not reach the ClassPulse backend. Check that it is running, then refresh this page."
+        />
+      </div>
+    )
+  }
   if (!questions || !stats) return <Spinner />
   const active = questions.find((q) => q.status === 'active')
 

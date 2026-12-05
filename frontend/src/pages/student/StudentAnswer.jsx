@@ -36,7 +36,7 @@ export default function StudentAnswer() {
   // Stable fetcher so usePolling keeps its 2-second interval instead of
   // restarting (and re-fetching immediately) on every render.
   const fetchSessionQuestions = useCallback(() => fetchQuestions(sessionId), [sessionId])
-  const { data: questions } = usePolling(fetchSessionQuestions, 2000)
+  const { data: questions, error: pollError } = usePolling(fetchSessionQuestions, 2000)
   const [selected, setSelected] = useState(null)
   const [shortAnswer, setShortAnswer] = useState('')
   const [confidence, setConfidence] = useState(null)
@@ -55,6 +55,19 @@ export default function StudentAnswer() {
       <SessionPill code={sessionId} />
     </StudentHeader>
   )
+
+  if (pollError) {
+    return (
+      <StudentPage header={header} padX="px-5">
+        <div className="cp-soft rounded-[12px] border-[1.5px] border-cp-ink bg-cp-surface p-5 shadow-cp-card">
+          <h1 className="text-[24px] font-semibold leading-[1.2]">connection lost</h1>
+          <p className="mt-2 text-[16px] leading-[1.5] text-cp-graphite">
+            We couldn't reach the classroom. Check your internet connection, then refresh this page.
+          </p>
+        </div>
+      </StudentPage>
+    )
+  }
 
   if (!questions) {
     return (

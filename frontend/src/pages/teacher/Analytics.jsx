@@ -11,6 +11,7 @@ import {
   PageHeader,
   MetricCard,
   Spinner,
+  EmptyState,
   SectionHeading,
   QuoteCard,
   TextLink,
@@ -25,8 +26,19 @@ export default function Analytics() {
   const { sessionId } = useParams()
   // Stable fetcher so usePolling keeps its 2-second interval.
   const fetchSessionAnalytics = useCallback(() => fetchAnalytics(sessionId), [sessionId])
-  const { data } = usePolling(fetchSessionAnalytics, 2000)
+  const { data, error } = usePolling(fetchSessionAnalytics, 2000)
 
+  // Surface polling failures instead of spinning forever (e.g. backend down).
+  if (error) {
+    return (
+      <div className={CONTAINER}>
+        <EmptyState
+          title="Analytics unavailable"
+          description="Could not reach the ClassPulse backend. Check that it is running, then refresh this page."
+        />
+      </div>
+    )
+  }
   if (!data) return <Spinner />
 
   return (
