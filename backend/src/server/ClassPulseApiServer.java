@@ -187,6 +187,7 @@ public class ClassPulseApiServer {
             }
 
             if (seg.length >= 3 && "responses".equals(seg[2]) && "POST".equals(method)) { handleSubmitResponse(exchange); return; }
+            if (seg.length >= 4 && "responses".equals(seg[2]) && "GET".equals(method)) { handleGetResponse(exchange, seg[3]); return; }
 
             sendError(exchange, 404, "Endpoint not found.");
         } catch (Exception e) {
@@ -338,8 +339,19 @@ public class ClassPulseApiServer {
     // ---------------- student join ----------------
 
     private void handleJoin(HttpExchange exchange, String joinCode) throws IOException {
+        // The body must be a JSON object ({} is fine — token-less first join);
+        // empty or malformed bodies are rejected so the anonymous endpoint
+        // cannot mint participants from garbage requests.
         Map<String, Object> payload = safeParseMap(body(exchange));
-        String participationToken = payload == null ? null : text(payload, "participationToken");
+        if (payload == null) {
+            sendError(exchange, 400, "Request body must be a JSON object, e.g. {} or {\"participationToken\":\"...\"}.");
+            return;
+        }
+        String participationToken = text(payload, "participationToken");
+        if (participationToken != null && !participationToken.matches("[A-Za-z0-9\\-]{1,64}")) {
+            sendError(exchange, 400, "Invalid participationToken format.");
+            return;
+        }
         try {
             ClassroomSession session = sessionManager.findByJoinCode(joinCode);
             Participant participant = participantManager.join(session, participationToken, System.currentTimeMillis());
@@ -452,6 +464,11 @@ public class ClassPulseApiServer {
         try {
             Question question = questionManager.findById(questionId);
             sessionManager.requireOwnership(question.getSessionId(), teacherId);
+            // A question cannot go live (or be relaunched) once its session has ended.
+            if (launch && !"active".equals(sessionManager.findById(question.getSessionId()).getStatus())) {
+                sendError(exchange, 409, "This session has ended — its questions can no longer be launched.");
+                return;
+            }
             Question result = launch ? questionManager.launchQuestion(questionId) : questionManager.endQuestion(questionId);
             persistAll();
             Map<String, Object> data = new LinkedHashMap<>();
@@ -500,6 +517,36 @@ public class ClassPulseApiServer {
             sendError(exchange, 409, e.getMessage());
         } catch (exceptions.SessionClosedException e) {
             sendError(exchange, 409, e.getMessage());
+        }
+    }
+
+    /**
+     * Looks up a single response by id (owner-only, anonymised view).
+     * Routes ResponseNotFoundException into a clean 404 instead of it being
+     * test-only.
+     */
+    private void handleGetResponse(HttpExchange exchange, String responseId) throws IOException {
+        String teacherId = authenticate(exchange);
+        if (teacherId == null) { sendError(exchange, 401, "Authentication required."); return; }
+        try {
+            model.StudentResponse response = responseManager.findById(responseId);
+            Question question = questionManager.findById(response.getQuestionId());
+            sessionManager.requireOwnership(question.getSessionId(), teacherId);
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("responseId", response.getResponseId());
+            data.put("questionId", response.getQuestionId());
+            data.put("sessionId", response.getSessionId());
+            data.put("answer", response.getAnswerText());
+            data.put("confidence", response.getConfidence());
+            data.put("submittedAt", response.getSubmittedAt());
+            data.put("preliminaryResult", response.getPreliminaryResult());
+            sendOk(exchange, data);
+        } catch (exceptions.ResponseNotFoundException e) {
+            sendError(exchange, 404, e.getMessage());
+        } catch (exceptions.InvalidQuestionException e) {
+            sendError(exchange, 404, e.getMessage());
+        } catch (exceptions.InvalidSessionException e) {
+            sendError(exchange, ownershipOrNotFound(e), e.getMessage());
         }
     }
 
