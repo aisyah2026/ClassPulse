@@ -523,7 +523,7 @@ export function SessionCard({ to, title, status, meta, stats }) {
 }
 
 // Anonymised short answer with a quiet quotation-mark glyph.
-export function QuoteCard({ answer, id, confidence }) {
+export function QuoteCard({ answer, label, confidence }) {
   return (
     <Card className="relative flex flex-col justify-between overflow-hidden">
       <span aria-hidden="true" className="pointer-events-none absolute right-5 top-1 select-none text-[72px] leading-none text-cap-stone" style={{ fontFamily: "Georgia, serif" }}>
@@ -532,7 +532,7 @@ export function QuoteCard({ answer, id, confidence }) {
       <p className="relative pr-8 text-[15px] leading-[1.7] text-cap-graphite">{answer}</p>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-cap-porcelain pt-4">
         <span className="text-[13px] text-cap-graphite">
-          participant <span className="font-cap-mono text-cap-ink">{id}</span>
+          {label ?? 'anonymous response'}
         </span>
         <NeutralPill>{confidence}</NeutralPill>
       </div>

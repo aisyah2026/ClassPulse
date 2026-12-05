@@ -128,7 +128,7 @@ export function SkyPanel({ className = '', children }) {
 export function HandCaption({ children, rotate = -3, className = '' }) {
   return (
     <p
-      className={`cp-soft text-[24px] font-normal leading-[1.2] text-cp-papaya ${className}`}
+      className={`cp-soft pointer-events-none select-none text-[24px] font-normal leading-[1.2] text-cp-papaya ${className}`}
       style={{ transform: `rotate(${rotate}deg)` }}
     >
       {children}

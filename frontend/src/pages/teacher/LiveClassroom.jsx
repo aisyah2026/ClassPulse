@@ -1,7 +1,7 @@
 // Live classroom: current question, live response counter, launch/end controls.
 // Polls every 2 seconds (mock-backed in Part 1; Java backend in Part 4+).
 
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   CONTAINER,
@@ -14,6 +14,7 @@ import {
   EmptyState,
   MetricCard,
   QuestionRow,
+  Notice,
   LiveDot,
   TextLink,
   Icon,
@@ -26,6 +27,7 @@ import { useAuthError } from '../../services/useAuthError'
 export default function LiveClassroom() {
   const { sessionId } = useParams()
   const handleAuthError = useAuthError()
+  const [actionError, setActionError] = useState(null)
   // Stable fetchers so each usePolling keeps its 2-second interval.
   const fetchSessionQuestions = useCallback(() => fetchQuestions(sessionId), [sessionId])
   const fetchSessionStats = useCallback(() => fetchAnalytics(sessionId), [sessionId])
@@ -33,10 +35,11 @@ export default function LiveClassroom() {
   const { data: stats, error: statsError } = usePolling(fetchSessionStats, 2000)
 
   const handleEndQuestion = async (questionId) => {
+    setActionError(null)
     try {
       await endQuestion(questionId)
     } catch (err) {
-      console.error('End question failed:', err.message)
+      if (!handleAuthError(err)) setActionError(err.message)
     }
   }
 
@@ -105,6 +108,11 @@ export default function LiveClassroom() {
                 </Button>
                 <span className="text-[13px] text-cap-graphite">Answer key stays private until the question ends.</span>
               </div>
+              {actionError && (
+                <Notice kind="warm" role="alert" className="mt-3">
+                  {actionError}
+                </Notice>
+              )}
             </div>
           ) : (
             <p className="mt-4 text-[15px] leading-[1.6] text-cap-graphite">

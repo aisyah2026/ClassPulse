@@ -34,7 +34,7 @@ public class QuestionManager {
         String id = "q-" + String.format("%05d", ++idSequence);
         Question question;
         if ("mcq".equals(type)) {
-            question = new MultipleChoiceQuestion(id, sessionId, text, options, answerKey);
+            question = new MultipleChoiceQuestion(id, sessionId, text, options, answerKey, rubric);
         } else if ("short".equals(type)) {
             question = new ShortAnswerQuestion(id, sessionId, text, answerKey, rubric);
         } else {
@@ -68,6 +68,15 @@ public class QuestionManager {
         Question question = findById(questionId);
         question.setStatus("ended");
         return question;
+    }
+
+    /** Ends every active question of a session (used when a session is ended). */
+    public synchronized void endActiveQuestionsForSession(String sessionId) {
+        for (int i = 0; i < questionCount; i++) {
+            if (questions[i].getSessionId().equals(sessionId) && questions[i].acceptsSubmissions()) {
+                questions[i].setStatus("ended");
+            }
+        }
     }
 
     /** Returns the currently active question of a session, or null. */

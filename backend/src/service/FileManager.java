@@ -69,7 +69,7 @@ public class FileManager {
 
     /**
      * Escapes user-entered text so stored content never contains a raw
-     * separator or line break: '\' -> '\\', '|' -> '\p', '~' -> '\u005Cu',
+     * separator or line break: '\' -> '\\', '|' -> '\p', '~' -> backslash+u,
      * '\n' -> backslash+n, '\r' -> backslash+r.
      */
     public static String escape(String text) {
@@ -112,7 +112,7 @@ public class FileManager {
     }
 
     /** Splits a record line into fields on the raw separator (always safe post-escaping). */
-    static String[] splitFields(String line, int expected) {
+    static String[] splitFields(String line) {
         return line.split("\\" + FIELD_SEP, -1);
     }
 
@@ -171,6 +171,18 @@ public class FileManager {
         for (int i = 0; i < participants.length; i++) {
             Participant p = participants[i];
             lines.add(joinFields(p.getParticipantId(), p.getSessionId(), String.valueOf(p.getJoinedAt())));
+        }
+        // Participation tokens: an optional 4th escaped field keeps the browser
+        // re-join binding stable across restarts (records without one stay valid).
+        String[][] bindings = pm.getAllTokenBindings();
+        for (int i = 0; i < bindings.length; i++) {
+            for (int j = 0; j < participants.length; j++) {
+                if (participants[j].getParticipantId().equals(bindings[i][1])) {
+                    lines.set(j, joinFields(participants[j].getParticipantId(), participants[j].getSessionId(),
+                            String.valueOf(participants[j].getJoinedAt()), escape(bindings[i][0])));
+                    break;
+                }
+            }
         }
         atomicWrite(participantsFile, lines);
     }
@@ -231,7 +243,7 @@ public class FileManager {
             lineNumber++;
             if (raw.isBlank()) continue;
             try {
-                String[] f = splitFields(raw, 0);
+                String[] f = splitFields(raw);
                 if (f.length != 5) throw new IllegalArgumentException("expected 5 fields, got " + f.length);
                 String id = unescape(f[0]);
                 String fullName = unescape(f[1]);
@@ -256,7 +268,7 @@ public class FileManager {
             lineNumber++;
             if (raw.isBlank()) continue;
             try {
-                String[] f = splitFields(raw, 0);
+                String[] f = splitFields(raw);
                 if (f.length != 7) throw new IllegalArgumentException("expected 7 fields, got " + f.length);
                 String id = unescape(f[0]);
                 String joinCode = f[1];
@@ -273,8 +285,12 @@ public class FileManager {
                 }
                 ClassroomSession restored = new ClassroomSession(id, joinCode, title, course, teacherId, createdAt);
                 restored.setStatus(status);
-                if (!sm.restoreSession(restored)) {
+                manager.SessionManager.RestoreResult result = sm.restoreSession(restored);
+                if (result == manager.SessionManager.RestoreResult.DUPLICATE_ID) {
                     loadWarnings.add("sessions.txt line " + lineNumber + ": duplicate id '" + id + "' — first occurrence kept.");
+                } else if (result == manager.SessionManager.RestoreResult.DUPLICATE_JOIN_CODE) {
+                    loadWarnings.add("sessions.txt line " + lineNumber + ": duplicate join code '" + joinCode
+                            + "' (session '" + id + "' skipped).");
                 }
             } catch (Exception e) {
                 loadWarnings.add("sessions.txt line " + lineNumber + ": skipped corrupted record (" + e.getMessage() + ").");
@@ -288,8 +304,11 @@ public class FileManager {
             lineNumber++;
             if (raw.isBlank()) continue;
             try {
-                String[] f = splitFields(raw, 0);
-                if (f.length != 3) throw new IllegalArgumentException("expected 3 fields, got " + f.length);
+                String[] f = splitFields(raw);
+                // 3 fields = legacy record without a participation token; 4 = with token.
+                if (f.length != 3 && f.length != 4) {
+                    throw new IllegalArgumentException("expected 3 or 4 fields, got " + f.length);
+                }
                 String id = unescape(f[0]);
                 String sessionId = unescape(f[1]);
                 long joinedAt = Long.parseLong(f[2]);
@@ -301,7 +320,14 @@ public class FileManager {
                             + "' unknown (orphan participant skipped).");
                     continue;
                 }
-                if (!pm.restoreParticipant(new Participant(id, sessionId, joinedAt))) {
+                if (pm.restoreParticipant(new Participant(id, sessionId, joinedAt))) {
+                    if (f.length == 4) {
+                        String token = unescape(f[3]);
+                        if (!token.isBlank()) {
+                            pm.bindToken(id, token);
+                        }
+                    }
+                } else {
                     loadWarnings.add("participants.txt line " + lineNumber + ": duplicate id '" + id + "'.");
                 }
             } catch (Exception e) {
@@ -316,7 +342,7 @@ public class FileManager {
             lineNumber++;
             if (raw.isBlank()) continue;
             try {
-                String[] f = splitFields(raw, 0);
+                String[] f = splitFields(raw);
                 if (f.length != 8) throw new IllegalArgumentException("expected 8 fields, got " + f.length);
                 String id = unescape(f[0]);
                 String sessionId = unescape(f[1]);
@@ -343,7 +369,7 @@ public class FileManager {
                     }
                     String[] options = new String[MultipleChoiceQuestion.OPTION_COUNT];
                     for (int i = 0; i < options.length; i++) options[i] = unescape(optionParts[i]);
-                    q = new MultipleChoiceQuestion(id, sessionId, text, options, answerKey);
+                    q = new MultipleChoiceQuestion(id, sessionId, text, options, answerKey, rubric);
                 } else if ("short".equals(type)) {
                     q = new ShortAnswerQuestion(id, sessionId, text, answerKey, rubric);
                 } else {
@@ -365,7 +391,7 @@ public class FileManager {
             lineNumber++;
             if (raw.isBlank()) continue;
             try {
-                String[] f = splitFields(raw, 0);
+                String[] f = splitFields(raw);
                 if (f.length != 8) throw new IllegalArgumentException("expected 8 fields, got " + f.length);
                 String id = unescape(f[0]);
                 String questionId = unescape(f[1]);
@@ -388,15 +414,23 @@ public class FileManager {
                     continue;
                 }
                 boolean questionKnown = false;
+                String questionSessionId = null;
                 try {
-                    qm.findById(questionId);
+                    Question question = qm.findById(questionId);
                     questionKnown = true;
+                    questionSessionId = question.getSessionId();
                 } catch (Exception ignored) {
                     // question might belong to a skipped/orphan record
                 }
                 if (!questionKnown) {
                     loadWarnings.add("responses.txt line " + lineNumber + ": question '" + questionId
                             + "' unknown (orphan response skipped).");
+                    continue;
+                }
+                // Cross-check: the response's session must match its question's session.
+                if (!sessionId.equals(questionSessionId)) {
+                    loadWarnings.add("responses.txt line " + lineNumber + ": session '" + sessionId
+                            + "' does not match question '" + questionId + "' (inconsistent response skipped).");
                     continue;
                 }
                 StudentResponse r = new StudentResponse(id, questionId, sessionId, participantId,

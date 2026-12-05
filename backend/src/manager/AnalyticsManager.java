@@ -44,10 +44,11 @@ public class AnalyticsManager {
         return counts;
     }
 
-    /** Participation rate in percent (responses / joined), rounded down. */
+    /** Participation rate in percent (responders / joined), rounded to nearest —
+     *  matches the rounding used for distribution percentages in the server. */
     public static int participationRate(int joined, int responses) {
         if (joined == 0) return 0;
-        return responses * 100 / joined;
+        return Math.round((float) responses * 100 / joined);
     }
 
     /** Simple value holder for headline stats (plain class, no Collections). */

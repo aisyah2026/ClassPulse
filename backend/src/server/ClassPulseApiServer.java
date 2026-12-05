@@ -62,7 +62,10 @@ public class ClassPulseApiServer {
     private final QuestionManager questionManager = new QuestionManager();
     private final ResponseManager responseManager = new ResponseManager();
 
-    private final Gson gson = new GsonBuilder().create();
+    // serializeNulls(): without it Gson OMITS map entries whose value is null,
+    // so {"question": null} would vanish from responses and the frontend could
+    // not distinguish "no question" from "not loaded yet".
+    private final Gson gson = new GsonBuilder().serializeNulls().create();
 
     private final FileManager fileManager =
             new FileManager(System.getenv().getOrDefault("CLASSPULSE_DATA_DIR", "data"));
@@ -106,7 +109,9 @@ public class ClassPulseApiServer {
     }
 
     /** Best-effort synchronous save of every store after a mutating request.
-     *  Guarded so concurrent mutations never race on the shared temp files. */
+     *  Each saveX takes its own manager lock and snapshots the array under it,
+     *  so concurrent mutations never race on the shared temp files; the whole
+     *  persistAll is guarded so the five writes never interleave either. */
     private synchronized void persistAll() {
         try {
             fileManager.saveAccounts(accountManager);
@@ -176,6 +181,7 @@ public class ClassPulseApiServer {
                 if (id != null && "launch".equals(action) && "POST".equals(method)) { handleLaunchQuestion(exchange, id); return; }
                 if (id != null && "end".equals(action) && "POST".equals(method)) { handleEndQuestion(exchange, id); return; }
                 if (id != null && "analytics".equals(action) && "GET".equals(method)) { handleQuestionAnalytics(exchange, id); return; }
+                if (id != null && "responses".equals(action) && "GET".equals(method)) { handleQuestionResponses(exchange, id); return; }
             }
 
             if ("responses".equals(seg[2]) && "POST".equals(method)) { handleSubmitResponse(exchange); return; }
@@ -278,6 +284,12 @@ public class ClassPulseApiServer {
                 sendOk(exchange, data);
                 return;
             }
+            // A 6-char code-shaped segment that matches nothing is a bad join
+            // code, not an auth problem — say so even to anonymous callers.
+            if (isJoinCodeShape(idOrCode)) {
+                sendError(exchange, 404, "No open session with join code '" + idOrCode + "'.");
+                return;
+            }
             String teacherId = authenticate(exchange);
             if (teacherId == null) { sendError(exchange, 401, "Authentication required."); return; }
             ClassroomSession session = sessionManager.requireOwnership(idOrCode, teacherId);
@@ -292,11 +304,22 @@ public class ClassPulseApiServer {
         }
     }
 
+    /** True when the segment looks like a student join code (6 chars, code alphabet). */
+    private boolean isJoinCodeShape(String value) {
+        if (value == null || value.length() != 6) return false;
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            boolean ok = (c >= 'A' && c <= 'Z') || (c >= '2' && c <= '9');
+            if (!ok) return false;
+        }
+        return true;
+    }
+
     private void handleEndSession(HttpExchange exchange, String sessionId) throws IOException {
         String teacherId = authenticate(exchange);
         if (teacherId == null) { sendError(exchange, 401, "Authentication required."); return; }
         try {
-            sessionManager.endSession(sessionId, teacherId);
+            sessionManager.endSession(sessionId, teacherId, questionManager);
             ClassroomSession session = sessionManager.findById(sessionId);
             persistAll();
             Map<String, Object> data = new LinkedHashMap<>();
@@ -398,10 +421,15 @@ public class ClassPulseApiServer {
     /** Active question for students: no auth, no answer key exposed. */
     private void handleActiveQuestion(HttpExchange exchange, String sessionId) throws IOException {
         try {
-            sessionManager.findById(sessionId); // 404 when unknown
-            Question question = questionManager.findActiveBySession(sessionId);
+            ClassroomSession session = sessionManager.findById(sessionId); // 404 when unknown
+            // An ended session never serves a live question, even if a stale
+            // record (or pre-fix persisted file) still marks one active.
+            Question question = "active".equals(session.getStatus())
+                    ? questionManager.findActiveBySession(sessionId)
+                    : null;
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("question", question == null ? null : studentQuestionView(question));
+            data.put("sessionStatus", session.getStatus());
             sendOk(exchange, data);
         } catch (exceptions.InvalidSessionException e) {
             sendError(exchange, 404, e.getMessage());
@@ -497,38 +525,44 @@ public class ClassPulseApiServer {
                 StudentResponse[] responses = responseManager.listByQuestion(focus.getQuestionId());
                 answerCounts = AnalyticsManager.computeAnswerDistribution(focus, responses);
                 confidenceCounts = AnalyticsManager.computeConfidenceDistribution(responses);
-                for (StudentResponse r : responses) {
+                for (int i = 0; i < responses.length; i++) {
                     if ("short".equals(focus.getType())) {
                         Map<String, Object> a = new LinkedHashMap<>();
-                        a.put("id", r.getParticipantId());
-                        a.put("answer", r.getAnswerText());
-                        a.put("confidence", r.getConfidence());
+                        a.put("label", "Response " + (i + 1)); // anonymised — no participant IDs exposed
+                        a.put("answer", responses[i].getAnswerText());
+                        a.put("confidence", responses[i].getConfidence());
                         shortAnswers.add(a);
                     }
                 }
             }
 
+            int answerTotal = sum(answerCounts);
             List<Map<String, Object>> answerDistribution = new ArrayList<>();
             for (int i = 0; i < answerCounts.length; i++) {
                 Map<String, Object> entry = new LinkedHashMap<>();
                 entry.put("option", String.valueOf((char) ('A' + i)));
                 entry.put("count", answerCounts[i]);
+                entry.put("percent", percent(answerCounts[i], answerTotal));
                 answerDistribution.add(entry);
             }
+            int confidenceTotal = sum(confidenceCounts);
             List<Map<String, Object>> confidenceDistribution = new ArrayList<>();
             for (int i = 0; i < confidenceCounts.length; i++) {
                 Map<String, Object> entry = new LinkedHashMap<>();
                 entry.put("level", StudentResponse.VALID_CONFIDENCE_LEVELS[i]);
                 entry.put("count", confidenceCounts[i]);
+                entry.put("percent", percent(confidenceCounts[i], confidenceTotal));
                 confidenceDistribution.add(entry);
             }
 
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("participantsJoined", joined);
             data.put("responsesSubmitted", responsesTotal);
+            data.put("responders", responders);
             data.put("participationRate", AnalyticsManager.participationRate(joined, responders));
             data.put("focusQuestionId", focus == null ? null : focus.getQuestionId());
             data.put("focusQuestionText", focus == null ? null : focus.getText());
+            data.put("focusQuestionType", focus == null ? null : focus.getType());
             data.put("answerDistribution", answerDistribution);
             data.put("confidenceDistribution", confidenceDistribution);
             data.put("shortAnswers", shortAnswers);
@@ -550,27 +584,31 @@ public class ClassPulseApiServer {
             int[] answerCounts = AnalyticsManager.computeAnswerDistribution(question, responses);
             int[] confidenceCounts = AnalyticsManager.computeConfidenceDistribution(responses);
 
+            int answerTotal = sum(answerCounts);
             List<Map<String, Object>> answerDistribution = new ArrayList<>();
             for (int i = 0; i < answerCounts.length; i++) {
                 Map<String, Object> entry = new LinkedHashMap<>();
                 entry.put("option", String.valueOf((char) ('A' + i)));
                 entry.put("count", answerCounts[i]);
+                entry.put("percent", percent(answerCounts[i], answerTotal));
                 answerDistribution.add(entry);
             }
+            int confidenceTotal = sum(confidenceCounts);
             List<Map<String, Object>> confidenceDistribution = new ArrayList<>();
             for (int i = 0; i < confidenceCounts.length; i++) {
                 Map<String, Object> entry = new LinkedHashMap<>();
                 entry.put("level", StudentResponse.VALID_CONFIDENCE_LEVELS[i]);
                 entry.put("count", confidenceCounts[i]);
+                entry.put("percent", percent(confidenceCounts[i], confidenceTotal));
                 confidenceDistribution.add(entry);
             }
             List<Map<String, Object>> shortAnswers = new ArrayList<>();
-            for (StudentResponse r : responses) {
+            for (int i = 0; i < responses.length; i++) {
                 if ("short".equals(question.getType())) {
                     Map<String, Object> a = new LinkedHashMap<>();
-                    a.put("id", r.getParticipantId());
-                    a.put("answer", r.getAnswerText());
-                    a.put("confidence", r.getConfidence());
+                    a.put("label", "Response " + (i + 1)); // anonymised — no participant IDs exposed
+                    a.put("answer", responses[i].getAnswerText());
+                    a.put("confidence", responses[i].getConfidence());
                     shortAnswers.add(a);
                 }
             }
@@ -584,6 +622,33 @@ public class ClassPulseApiServer {
             data.put("answerDistribution", answerDistribution);
             data.put("confidenceDistribution", confidenceDistribution);
             data.put("shortAnswers", shortAnswers);
+            sendOk(exchange, data);
+        } catch (exceptions.InvalidQuestionException e) {
+            sendError(exchange, 404, e.getMessage());
+        } catch (exceptions.InvalidSessionException e) {
+            sendError(exchange, ownershipOrNotFound(e), e.getMessage());
+        }
+    }
+
+    /** Anonymised response list for one question. Owner-only. */
+    private void handleQuestionResponses(HttpExchange exchange, String questionId) throws IOException {
+        String teacherId = authenticate(exchange);
+        if (teacherId == null) { sendError(exchange, 401, "Authentication required."); return; }
+        try {
+            Question question = questionManager.findById(questionId);
+            sessionManager.requireOwnership(question.getSessionId(), teacherId);
+            StudentResponse[] responses = responseManager.listByQuestion(questionId);
+            List<Map<String, Object>> list = new ArrayList<>();
+            for (int i = 0; i < responses.length; i++) {
+                Map<String, Object> view = new LinkedHashMap<>();
+                view.put("label", "Response " + (i + 1)); // anonymised — no participant IDs exposed
+                view.put("answer", responses[i].getAnswerText());
+                view.put("confidence", responses[i].getConfidence());
+                view.put("preliminaryResult", responses[i].getPreliminaryResult());
+                list.add(view);
+            }
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("responses", list);
             sendOk(exchange, data);
         } catch (exceptions.InvalidQuestionException e) {
             sendError(exchange, 404, e.getMessage());
@@ -624,6 +689,18 @@ public class ClassPulseApiServer {
             if (!duplicate) seen[seenCount++] = responses[i].getParticipantId();
         }
         return seenCount;
+    }
+
+    private int sum(int[] values) {
+        int total = 0;
+        for (int value : values) total += value;
+        return total;
+    }
+
+    /** Percentage rounded to the nearest whole number; 0 when total is 0. */
+    private int percent(int part, int total) {
+        if (total == 0) return 0;
+        return Math.round((float) part * 100 / total);
     }
 
     private ClassroomSession tryFindByJoinCode(String idOrCode) {

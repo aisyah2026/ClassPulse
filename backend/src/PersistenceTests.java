@@ -5,6 +5,7 @@ import manager.QuestionManager;
 import manager.ResponseManager;
 import manager.SessionManager;
 import model.ClassroomSession;
+import model.Participant;
 import model.Question;
 import model.StudentResponse;
 import model.TeacherAccount;
@@ -105,7 +106,7 @@ public class PersistenceTests {
     // 5. participant save + load + counts
     static void testParticipantRoundTrip(FileManager fm, Path dir, ClassroomSession session) throws Exception {
         ParticipantManager pm1 = new ParticipantManager();
-        pm1.join(session, "tok-1", 1L);
+        Participant p1 = pm1.join(session, "tok-1", 1L);
         pm1.join(session, "tok-2", 2L);
         fm.saveParticipants(pm1);
 
@@ -115,6 +116,11 @@ public class PersistenceTests {
         fm.loadParticipants(pm2, sm2);
         check("participants restored", pm2.getParticipantCount() == 2);
         check("participant count per session restored", pm2.countBySession(session.getSessionId()) == 2);
+        // Token binding survives the save/load round-trip: the same browser
+        // token must resolve to the SAME participant after a restart.
+        Participant resolved = pm2.findByToken(session.getSessionId(), "tok-1");
+        check("token binding restored (re-join is idempotent)",
+              resolved != null && resolved.getParticipantId().equals(p1.getParticipantId()));
     }
 
     // 6-7. question + response save/load, evaluation result preserved, id sequence advances
@@ -122,7 +128,7 @@ public class PersistenceTests {
         QuestionManager qm1 = new QuestionManager();
         ResponseManager rm1 = new ResponseManager();
         String[] options = {"opt~A", "opt|B", "opt C", "opt\nD"}; // nasty text on purpose
-        Question mcq = qm1.createQuestion(session.getSessionId(), "mcq", "Pick ~one~?", options, "B", null);
+        Question mcq = qm1.createQuestion(session.getSessionId(), "mcq", "Pick ~one~?", options, "B", "teacher note ~ kept");
         Question shortQ = qm1.createQuestion(session.getSessionId(), "short", "Explain counters",
                 null, "counter tracks elements stored", "must mention tracking");
         qm1.launchQuestion(mcq.getQuestionId());
@@ -146,6 +152,7 @@ public class PersistenceTests {
               && ((model.MultipleChoiceQuestion) restoredMcq).getOption(1).equals("opt|B")
               && ((model.MultipleChoiceQuestion) restoredMcq).getOption(3).equals("opt\nD"));
         check("question status (active) restored", restoredMcq.getStatus().equals("active"));
+        check("mcq answer-key note (rubric) restored", restoredMcq.getRubric().equals("teacher note ~ kept"));
         Question restoredShort = qm2.findById(shortQ.getQuestionId());
         check("short-answer rubric preserved", restoredShort.getRubric().equals("must mention tracking"));
 
@@ -206,8 +213,9 @@ public class PersistenceTests {
     static void testIdCollisionAfterRestore(FileManager fm, Path dir) throws Exception {
         SessionManager sm = new SessionManager();
         ClassroomSession s = sm.createSession("tch-0001", "S", "", 1L);
-        boolean dupRejected = !sm.restoreSession(
-                new ClassroomSession(s.getSessionId(), "ZZZZ99", "dup", "", "tch-0001", 2L));
+        boolean dupRejected = sm.restoreSession(
+                new ClassroomSession(s.getSessionId(), "ZZZZ99", "dup", "", "tch-0001", 2L))
+                != SessionManager.RestoreResult.ACCEPTED;
         check("duplicate session id rejected on restore", dupRejected);
         check("counter unchanged after rejected restore", sm.getSessionCount() == 1);
     }

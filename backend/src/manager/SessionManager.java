@@ -83,9 +83,17 @@ public class SessionManager {
         return result;
     }
 
-    public synchronized void endSession(String sessionId, String teacherId) throws InvalidSessionException {
+    /**
+     * Ends the session AND any question still active in it, so students
+     * stop receiving a live question after the session closes.
+     */
+    public synchronized void endSession(String sessionId, String teacherId,
+                                        QuestionManager questionManager) throws InvalidSessionException {
         ClassroomSession session = requireOwnership(sessionId, teacherId);
         session.setStatus("ended");
+        if (questionManager != null) {
+            questionManager.endActiveQuestionsForSession(sessionId);
+        }
     }
 
     private String generateUniqueJoinCode() {
@@ -114,15 +122,18 @@ public class SessionManager {
 
     // ---------------- persistence support (Part 3) ----------------
 
-    /** Restores one session during startup loading; false on duplicate id or join code. */
-    public synchronized boolean restoreSession(ClassroomSession session) {
+    /** Restore rejection reason: none, duplicate id, or duplicate join code. */
+    public enum RestoreResult { ACCEPTED, DUPLICATE_ID, DUPLICATE_JOIN_CODE }
+
+    /** Restores one session during startup loading; reports why a duplicate was rejected. */
+    public synchronized RestoreResult restoreSession(ClassroomSession session) {
         for (int i = 0; i < sessionCount; i++) {
-            if (sessions[i].getSessionId().equals(session.getSessionId())) return false;
-            if (sessions[i].getJoinCode().equals(session.getJoinCode())) return false;
+            if (sessions[i].getSessionId().equals(session.getSessionId())) return RestoreResult.DUPLICATE_ID;
+            if (sessions[i].getJoinCode().equals(session.getJoinCode())) return RestoreResult.DUPLICATE_JOIN_CODE;
         }
-        if (sessionCount >= MAX_SESSIONS) return false;
+        if (sessionCount >= MAX_SESSIONS) return RestoreResult.DUPLICATE_ID;
         sessions[sessionCount++] = session;
-        return true;
+        return RestoreResult.ACCEPTED;
     }
 
     /** Snapshot of stored sessions for saving. */

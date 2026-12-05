@@ -119,6 +119,18 @@ export async function endQuestion(questionId) {
 
 // ---------------- student flow ----------------
 
+/**
+ * Random id that works on every origin: crypto.randomUUID exists only in
+ * secure contexts (HTTPS or localhost), but students join from phones via
+ * plain http://<LAN-IP> — fall back to Math.random there.
+ */
+function randomId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
+}
+
 /** Validates a join code with the backend and returns {participantId, sessionId}. */
 export async function joinSession(joinCode) {
   // A stable per-browser token lets the backend return the SAME participant
@@ -127,23 +139,29 @@ export async function joinSession(joinCode) {
   try {
     participationToken = sessionStorage.getItem(`cp-participationToken-${joinCode}`)
     if (!participationToken) {
-      participationToken = `pt-${crypto.randomUUID()}`
+      participationToken = `pt-${randomId()}`
       sessionStorage.setItem(`cp-participationToken-${joinCode}`, participationToken)
     }
   } catch {
-    participationToken = `pt-${crypto.randomUUID()}` // private mode: session-scoped anyway
+    participationToken = `pt-${randomId()}` // private mode: session-scoped anyway
   }
   const res = await request(`/sessions/${encodeURIComponent(joinCode)}/join`, {
     method: 'POST',
     body: { participationToken },
   })
-  return { participantId: res.participantId, sessionId: res.sessionId }
+  // Remember the human-facing join code for this session (students see the
+  // join code in the header, never the internal session id).
+  try {
+    sessionStorage.setItem(`cp-joinCode-${res.sessionId}`, joinCode)
+  } catch { /* private mode */ }
+  return { participantId: res.participantId, sessionId: res.sessionId, joinCode }
 }
 
-/** Active question for students (no auth, no answer key in the payload). */
+/** Active question for students (no auth, no answer key in the payload).
+ *  Returns the full payload { question, sessionStatus } so the UI can tell
+ *  "no data yet" (null) from "no active question" (question: null). */
 export async function fetchActiveQuestion(sessionId) {
-  const res = await request(`/sessions/${encodeURIComponent(sessionId)}/questions/active`)
-  return res.question // may be null
+  return request(`/sessions/${encodeURIComponent(sessionId)}/questions/active`)
 }
 
 export async function submitResponse({ sessionId, participantId, questionId, answer, confidence }) {
@@ -163,6 +181,11 @@ export async function fetchAnalytics(sessionId) {
 /** Per-question analytics (owner-only) — used by history/session-detail views. */
 export async function fetchQuestionAnalytics(questionId) {
   return request(`/questions/${encodeURIComponent(questionId)}/analytics`, { auth: true })
+}
+
+/** Anonymised response list for one question (owner-only). */
+export async function fetchQuestionResponses(questionId) {
+  return request(`/questions/${encodeURIComponent(questionId)}/responses`, { auth: true })
 }
 
 // ---------------- AI insights (Part 6 — not yet implemented) ----------------

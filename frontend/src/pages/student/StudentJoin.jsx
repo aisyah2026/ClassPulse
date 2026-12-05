@@ -42,6 +42,7 @@ export default function StudentJoin() {
       const { participantId, sessionId } = await joinSession(trimmed)
       try {
         sessionStorage.setItem(`cp-participant-${sessionId}`, participantId)
+        sessionStorage.setItem(`cp-joinCode-${sessionId}`, trimmed)
       } catch { /* private mode */ }
       navigate(`/student/${sessionId}`)
     } catch (err) {

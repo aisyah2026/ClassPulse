@@ -36,7 +36,13 @@ public class ParticipantManager {
         if (participantCount >= MAX_PARTICIPANTS) {
             throw new InvalidSessionException("Participant storage is full.");
         }
-        Participant participant = new Participant(Participant.generateParticipantId(), session.getSessionId(), now);
+        // Generate an id that is unique across ALL sessions (a collision would
+        // silently merge two students' answers).
+        String participantId = Participant.generateParticipantId();
+        while (findById(participantId) != null) {
+            participantId = Participant.generateParticipantId();
+        }
+        Participant participant = new Participant(participantId, session.getSessionId(), now);
         participants[participantCount++] = participant;
         if (participationToken != null) {
             bindToken(participant.getParticipantId(), participationToken);
@@ -61,6 +67,16 @@ public class ParticipantManager {
         participationTokens[tokenCount] = participationToken;
         tokenParticipantIds[tokenCount] = participantId;
         tokenCount++;
+    }
+
+    /** Snapshot of token bindings for persistence (plain arrays: token + participantId pairs). */
+    public synchronized String[][] getAllTokenBindings() {
+        String[][] bindings = new String[tokenCount][2];
+        for (int i = 0; i < tokenCount; i++) {
+            bindings[i][0] = participationTokens[i];
+            bindings[i][1] = tokenParticipantIds[i];
+        }
+        return bindings;
     }
 
     public synchronized Participant findByToken(String sessionId, String participationToken) {

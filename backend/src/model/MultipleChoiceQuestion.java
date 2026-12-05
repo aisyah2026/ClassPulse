@@ -11,7 +11,13 @@ public class MultipleChoiceQuestion extends Question {
 
     public MultipleChoiceQuestion(String questionId, String sessionId, String text,
                                   String[] options, String answerKey) {
-        super(questionId, sessionId, text, answerKey, null);
+        this(questionId, sessionId, text, options, answerKey, null);
+    }
+
+    /** Full constructor: rubric stores the teacher-only answer-key note. */
+    public MultipleChoiceQuestion(String questionId, String sessionId, String text,
+                                  String[] options, String answerKey, String rubric) {
+        super(questionId, sessionId, text, answerKey, rubric);
         if (options == null || options.length != OPTION_COUNT) {
             throw new IllegalArgumentException("An MCQ requires exactly " + OPTION_COUNT + " options.");
         }

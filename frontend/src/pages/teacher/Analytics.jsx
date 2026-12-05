@@ -44,11 +44,17 @@ export default function Analytics() {
   }
   if (!data) return <Spinner />
 
+  const hasResponses = data.responsesSubmitted > 0
+
   return (
     <div className="pb-24">
       <PageHeader
         title="Classroom analytics"
-        subtitle="Live participation and response distributions"
+        subtitle={
+          data.focusQuestionText
+            ? `Distributions for the current question: “${data.focusQuestionText}”`
+            : 'Live participation and response distributions'
+        }
         actions={<TextLink to={`/sessions/${sessionId}/live`}>Back to live classroom</TextLink>}
       />
 
@@ -56,26 +62,64 @@ export default function Analytics() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <MetricCard icon="people" tone="blue" label="Participants joined" value={data.participantsJoined} />
           <MetricCard icon="inbox" tone="lilac" label="Responses submitted" value={data.responsesSubmitted} />
-          <MetricCard icon="pulse" tone="butter" label="Participation rate" value={`${data.participationRate}%`} />
+          <MetricCard
+            icon="pulse"
+            tone="butter"
+            label="Participation rate"
+            value={`${data.participationRate}%`}
+            sub={`${data.responders ?? 0} of ${data.participantsJoined} participants responded`}
+          />
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Card>
-            <CardTitle icon="chart" tone="blue" sub="Selected options across all responses for the active question">
-              Answer distribution (MCQ)
-            </CardTitle>
-            <div className="mt-6 h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.answerDistribution} margin={{ top: 24, right: 8, left: -12, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke={CHART.grid} />
-                  <XAxis dataKey="option" tick={CHART.xTick} axisLine={{ stroke: CHART.axis }} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={CHART.tick} axisLine={false} tickLine={false} />
-                  <Tooltip {...CHART.tooltip} />
-                  <Bar dataKey="count" fill={CHART.ink} radius={[6, 6, 0, 0]} label={CHART.barLabel} maxBarSize={56} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
+        {!hasResponses ? (
+          <div className="mt-6">
+            <EmptyState
+              title="No responses yet"
+              description={
+                data.participantsJoined === 0
+                  ? 'No students have joined this session yet. Share the join code or QR code to get started.'
+                  : 'Students have joined but no one has submitted a response yet. Launch a question to collect answers.'
+              }
+            />
+          </div>
+        ) : (
+          <>
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {data.focusQuestionType === 'short' ? (
+                <Card>
+                  <CardTitle icon="shortText" tone="lilac" sub="Current question is short-answer — option chart does not apply">
+                    Anonymised short-answer responses
+                  </CardTitle>
+                  <div className="mt-5 space-y-3">
+                    {data.shortAnswers.length === 0 && (
+                      <p className="text-[15px] text-cap-graphite">No responses yet for this question.</p>
+                    )}
+                    {data.shortAnswers.map((a) => (
+                      <div key={a.label} className="rounded-[8px] border border-cap-stone bg-cap-paper px-4 py-3">
+                        <p className="text-[15px] leading-[1.6] text-cap-ink">{a.answer}</p>
+                        <p className="mt-1.5 text-[13px] text-cap-graphite">{a.label} · {a.confidence}</p>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              ) : (
+                <Card>
+                  <CardTitle icon="chart" tone="blue" sub="Selected options across all responses for the current question">
+                    Answer distribution (MCQ)
+                  </CardTitle>
+                  <div className="mt-6 h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={data.answerDistribution} margin={{ top: 24, right: 8, left: -12, bottom: 0 }}>
+                        <CartesianGrid vertical={false} stroke={CHART.grid} />
+                        <XAxis dataKey="option" tick={CHART.xTick} axisLine={{ stroke: CHART.axis }} tickLine={false} />
+                        <YAxis allowDecimals={false} tick={CHART.tick} axisLine={false} tickLine={false} />
+                        <Tooltip {...CHART.tooltip} />
+                        <Bar dataKey="count" fill={CHART.ink} radius={[6, 6, 0, 0]} label={CHART.barLabel} maxBarSize={56} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Card>
+              )}
 
           <Card>
             <CardTitle icon="pulse" tone="butter" sub="How confident students felt when answering">
@@ -114,24 +158,30 @@ export default function Analytics() {
                       />
                       {entry.level}
                     </span>
-                    <span className="font-semibold text-cap-ink">{entry.count}</span>
+                    <span className="font-semibold text-cap-ink">
+                      {entry.count} <span className="font-normal text-cap-graphite">({entry.percent}%)</span>
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
           </Card>
-        </div>
+            </div>
 
-        <div className="mt-14">
-          <SectionHeading sub="Only response content is shown — no student identities exist in ClassPulse.">
-            Anonymised short-answer responses
-          </SectionHeading>
-          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {data.shortAnswers.map((a) => (
-              <QuoteCard key={a.id} answer={a.answer} id={a.id} confidence={a.confidence} />
-            ))}
-          </div>
-        </div>
+            {data.shortAnswers.length > 0 && data.focusQuestionType !== 'short' && (
+              <div className="mt-14">
+                <SectionHeading sub="Only response content is shown — no student identities exist in ClassPulse.">
+                  Anonymised short-answer responses
+                </SectionHeading>
+                <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {data.shortAnswers.map((a) => (
+                    <QuoteCard key={a.label} answer={a.answer} label={a.label} confidence={a.confidence} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   )

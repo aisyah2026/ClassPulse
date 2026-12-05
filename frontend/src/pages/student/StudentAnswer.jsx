@@ -46,11 +46,15 @@ export default function StudentAnswer() {
 
   // The anonymous participant ID issued by the backend at join time.
   const [participantId, setParticipantId] = useState(null)
+  // Human-facing join code shown in the header (never the internal session id).
+  const [joinCode, setJoinCode] = useState(null)
   useEffect(() => {
     try {
       setParticipantId(sessionStorage.getItem(`cp-participant-${sessionId}`))
+      setJoinCode(sessionStorage.getItem(`cp-joinCode-${sessionId}`))
     } catch {
       setParticipantId(null)
+      setJoinCode(null)
     }
   }, [sessionId])
 
@@ -74,7 +78,7 @@ export default function StudentAnswer() {
 
   const header = (
     <StudentHeader>
-      <SessionPill code={sessionId} />
+      <SessionPill code={joinCode ?? sessionId} />
     </StudentHeader>
   )
 
@@ -91,9 +95,12 @@ export default function StudentAnswer() {
     )
   }
 
-  // undefined = first poll still in flight (spinner); null = no live question
-  // yet (waiting screen). usePolling guarantees this distinction.
-  if (activeQuestion === undefined) {
+  // undefined = first poll still in flight (spinner); null question = no live
+  // question yet OR the session has ended — both show a waiting-style screen.
+  const active = activeQuestion === undefined ? undefined : activeQuestion.question
+  const sessionEnded = activeQuestion?.sessionStatus === 'ended'
+
+  if (active === undefined) {
     return (
       <StudentPage header={header} padX="px-5">
         <SoftLoader />
@@ -101,8 +108,21 @@ export default function StudentAnswer() {
     )
   }
 
-  const active = activeQuestion
-  const alreadyAnswered = answeredIds.includes(active.id)
+  // Ended session: a clear message instead of "waiting for your teacher…".
+  if (sessionEnded) {
+    return (
+      <StudentPage header={header} padX="px-5">
+        <div className="cp-soft rounded-[12px] border-[1.5px] border-cp-ink bg-cp-surface p-5 shadow-cp-card">
+          <h1 className="text-[24px] font-semibold leading-[1.2]">classroom closed</h1>
+          <p className="mt-2 text-[16px] leading-[1.5] text-cp-graphite">
+            This session has ended. You can close this page — thanks for participating!
+          </p>
+        </div>
+      </StudentPage>
+    )
+  }
+
+  const alreadyAnswered = active && answeredIds.includes(active.id)
 
   // Missing participant id (e.g. deep link without joining, cleared storage):
   // send the student back to the join screen rather than failing on submit.

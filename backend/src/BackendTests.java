@@ -128,7 +128,7 @@ public class BackendTests {
         // join-code resolution + closed-session rejection
         check("join code resolves for active session",
               sm.findByJoinCode(s.getJoinCode()) == s);
-        sm.endSession(s.getSessionId(), t1.getTeacherId());
+        sm.endSession(s.getSessionId(), t1.getTeacherId(), null);
         boolean closedRejected = false;
         try { sm.findByJoinCode(s.getJoinCode()); }
         catch (SessionClosedException e) { closedRejected = true; }
@@ -226,7 +226,7 @@ public class BackendTests {
         check("participant joins with anonymous id", joined.getParticipantId().startsWith("p-"));
         check("same token re-join is idempotent",
               pm.join(s, "browser-token-1", 11L) == joined);
-        sm.endSession(s.getSessionId(), "tch-0001");
+        sm.endSession(s.getSessionId(), "tch-0001", null);
         boolean closedJoin = false;
         try { pm.join(s, "browser-token-2", 12L); } catch (SessionClosedException e) { closedJoin = true; }
         check("closed session rejects new participant", closedJoin);

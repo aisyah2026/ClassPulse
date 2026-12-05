@@ -24,15 +24,19 @@ export function usePolling(fetcher, intervalMs = 2000, enabled = true) {
     let cancelled = false
     const generation = ++generationRef.current
     let timer = null
+    let inFlight = false
 
     const tick = async () => {
       if (cancelled) return
       // Skip this cycle while the tab is hidden (e.g. student switched apps);
-      // the loop reschedules itself, so it resumes automatically.
+      // the loop reschedules itself and a visibilitychange listener refetches
+      // immediately when the tab becomes active again.
       if (typeof document !== 'undefined' && document.hidden) {
         timer = setTimeout(tick, intervalMs)
         return
       }
+      if (inFlight) return // a concurrent tick is already running
+      inFlight = true
       try {
         const result = await fetcherRef.current()
         if (cancelled || generation !== generationRef.current) return
@@ -42,10 +46,23 @@ export function usePolling(fetcher, intervalMs = 2000, enabled = true) {
         if (cancelled || generation !== generationRef.current) return
         setError(e)
       } finally {
+        inFlight = false
         if (!cancelled && generation === generationRef.current) {
           timer = setTimeout(tick, intervalMs)
         }
       }
+    }
+
+    // Resume polling immediately (not on the next tick) when the tab
+    // returns to the foreground. If a fetch is already in flight, let its
+    // own finally-block reschedule instead of starting a duplicate chain.
+    const onVisible = () => {
+      if (cancelled || document.hidden || inFlight) return
+      if (timer) clearTimeout(timer)
+      tick()
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisible)
     }
 
     tick()
@@ -53,6 +70,9 @@ export function usePolling(fetcher, intervalMs = 2000, enabled = true) {
       cancelled = true
       generationRef.current++
       if (timer) clearTimeout(timer)
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisible)
+      }
     }
   }, [fetcherRef, intervalMs, enabled])
 

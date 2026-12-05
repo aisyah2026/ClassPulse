@@ -1,6 +1,6 @@
 // Session overview: join info (QR + code), question list, live controls.
 
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import {
@@ -13,6 +13,7 @@ import {
   Spinner,
   EmptyState,
   QuestionRow,
+  Notice,
   Icon,
   buttonClass,
 } from '../../components/TeacherUI'
@@ -23,6 +24,7 @@ import { useAuthError } from '../../services/useAuthError'
 export default function SessionOverview() {
   const { sessionId } = useParams()
   const handleAuthError = useAuthError()
+  const [actionError, setActionError] = useState(null)
   // Stable fetchers so usePolling keeps its intervals (an inline arrow
   // would restart the poll, and refetch, on every render).
   const fetchCurrentSession = useCallback(() => fetchSession(sessionId), [sessionId])
@@ -32,10 +34,11 @@ export default function SessionOverview() {
   const { data: questions, error: questionsError } = usePolling(fetchSessionQuestions, 5000)
 
   const handleEndSession = async () => {
+    setActionError(null)
     try {
       await endSession(sessionId)
     } catch (err) {
-      console.error('End session failed:', err.message)
+      if (!handleAuthError(err)) setActionError(err.message)
     }
   }
 
@@ -136,6 +139,11 @@ export default function SessionOverview() {
           <Button variant="secondary" onClick={handleEndSession} disabled={session.status !== 'active'}>
             <Icon name="stop" className="h-3.5 w-3.5" /> {session.status === 'active' ? 'End session' : 'Session ended'}
           </Button>
+          {actionError && (
+            <Notice kind="warm" role="alert" className="w-full">
+              {actionError}
+            </Notice>
+          )}
         </div>
       </div>
     </div>
