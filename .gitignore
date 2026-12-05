@@ -39,3 +39,7 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.bak
+
+# Local Maven distribution (tooling, not source)
+backend/apache-maven-3.9.16/
+backend/dependency-reduced-pom.xml
