@@ -8,22 +8,26 @@ import { Link } from 'react-router-dom'
 // Page frame
 // ---------------------------------------------------------------------------
 
-// Full-height warm-paper page with a centred mobile column; footer band sits at the bottom.
+// Shared responsive container: phone column → wider tablet column → full desktop width.
+const CONTAINER = 'mx-auto w-full max-w-md md:max-w-2xl lg:max-w-6xl'
+
+// Full-height warm-paper page that fills the screen at every size. Content is
+// vertically centred on large screens; the footer band always sits at the bottom.
 export function StudentPage({ children, header, padX = 'px-6' }) {
   return (
-    <div className="min-h-screen bg-cp-canvas font-cp-ui text-cp-ink antialiased">
-      <div className="relative mx-auto flex min-h-screen w-full max-w-md flex-col overflow-x-clip">
-        {header}
-        <main className={`relative flex flex-col ${padX} pb-10`}>{children}</main>
-        <FooterBand />
-      </div>
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-cp-canvas font-cp-ui text-cp-ink antialiased">
+      <div className={CONTAINER}>{header}</div>
+      <main className={`relative flex flex-1 flex-col ${CONTAINER} ${padX} pb-10 md:justify-center md:px-10 md:pb-16 lg:px-12 lg:pb-20`}>
+        {children}
+      </main>
+      <FooterBand />
     </div>
   )
 }
 
 export function StudentHeader({ children }) {
   return (
-    <header className="flex items-center justify-between gap-3 p-4">
+    <header className="flex items-center justify-between gap-3 p-4 md:px-8 md:py-6 lg:px-10">
       <BrandMark />
       {children}
     </header>
@@ -70,9 +74,13 @@ export function HeaderLinkPill({ to, children }) {
 
 export function FooterBand() {
   return (
-    <footer className="cp-sky mt-auto rounded-t-[56px] px-7 pb-8 pt-7">
-      <p className="font-cp-ui text-sm font-medium">ClassPulse</p>
-      <p className="cp-soft mt-1 text-[26px] font-semibold leading-[1.15]">making every voice count.</p>
+    <footer className="cp-sky mt-auto w-full rounded-t-[56px]">
+      <div className={`${CONTAINER} px-7 pb-8 pt-7 md:flex md:items-end md:justify-between md:gap-8 md:px-10 md:pb-10 md:pt-9 lg:px-12`}>
+        <p className="font-cp-ui text-sm font-medium md:order-2 md:pb-1">ClassPulse</p>
+        <p className="cp-soft mt-1 text-[26px] font-semibold leading-[1.15] md:mt-0 md:text-[34px] lg:text-[40px]">
+          making every voice count.
+        </p>
+      </div>
     </footer>
   )
 }
@@ -136,6 +144,16 @@ export function CurlyArrowDownLeft({ className = '' }) {
     <svg viewBox="0 0 80 70" className={className} aria-hidden="true">
       <path d="M70 6 C 74 30, 50 40, 34 34 C 20 29, 24 14, 34 20 C 44 26, 30 52, 10 62" {...arrowStroke} />
       <path d="M19.9 63.4 L10 62 L14.7 53.2" {...arrowStroke} />
+    </svg>
+  )
+}
+
+// Curly arrow pointing right (desktop two-column layouts).
+export function CurlyArrowRight({ className = '' }) {
+  return (
+    <svg viewBox="0 0 90 50" className={className} aria-hidden="true">
+      <path d="M4 30 C 20 44, 40 44, 46 30 C 50 20, 40 14, 36 22 C 32 32, 56 40, 84 24" {...arrowStroke} />
+      <path d="M74 23.1 L84 24 L79.8 33.1" {...arrowStroke} />
     </svg>
   )
 }
@@ -208,11 +226,9 @@ export function HandAlertIcon({ className = '' }) {
 }
 
 // Slowly rotating dashed hand-drawn circle with a papaya dot on its edge.
-export function DashedOrbit({ size = 128, className = '' }) {
+export function DashedOrbit({ className = 'h-32 w-32' }) {
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 128 128"
       className={`cp-motion animate-cp-spin ${className}`}
       aria-hidden="true"
@@ -297,12 +313,12 @@ export function BigCheck({ className = '' }) {
 // Sky panel with the check-mark sticker cluster (done + submitted screens).
 export function CelebrationPanel() {
   return (
-    <SkyPanel className="h-[190px] overflow-hidden">
-      <BigCheck className="absolute left-1/2 top-1/2 h-[112px] w-[112px] -translate-x-1/2 -translate-y-1/2" />
-      <Bolt className="absolute left-6 top-5 h-9 w-8" rotate={-12} />
-      <Heart className="absolute bottom-5 right-7 h-9 w-10" rotate={12} />
-      <Sparkle className="absolute right-8 top-6 h-7 w-7" rotate={8} />
-      <Sparkle className="absolute bottom-6 left-10 h-6 w-6" rotate={-14} />
+    <SkyPanel className="h-[190px] overflow-hidden md:h-[260px] lg:h-[400px]">
+      <BigCheck className="absolute left-1/2 top-1/2 h-[112px] w-[112px] -translate-x-1/2 -translate-y-1/2 md:h-36 md:w-36 lg:h-48 lg:w-48" />
+      <Bolt className="absolute left-6 top-5 h-9 w-8 md:left-10 md:top-8 md:h-12 md:w-11 lg:h-16 lg:w-14" rotate={-12} />
+      <Heart className="absolute bottom-5 right-7 h-9 w-10 md:bottom-8 md:right-12 md:h-12 md:w-14 lg:h-16 lg:w-[72px]" rotate={12} />
+      <Sparkle className="absolute right-8 top-6 h-7 w-7 md:right-14 md:top-10 md:h-9 md:w-9 lg:h-12 lg:w-12" rotate={8} />
+      <Sparkle className="absolute bottom-6 left-10 h-6 w-6 md:bottom-10 md:left-16 md:h-8 md:w-8 lg:h-10 lg:w-10" rotate={-14} />
     </SkyPanel>
   )
 }
@@ -311,7 +327,7 @@ export function CelebrationPanel() {
 export function SoftLoader({ label = 'Loading…' }) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-24" role="status">
-      <DashedOrbit size={64} />
+      <DashedOrbit className="h-16 w-16" />
       <span className="cp-soft text-[19px]">{label}</span>
     </div>
   )
