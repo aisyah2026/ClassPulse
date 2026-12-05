@@ -15,7 +15,6 @@ import SessionDetail from './pages/teacher/SessionDetail'
 import StudentJoin from './pages/student/StudentJoin'
 import StudentAnswer from './pages/student/StudentAnswer'
 import StudentDone from './pages/student/StudentDone'
-import DiscordStudentPreview from './design-previews/DiscordStudentPreview' // TEMP design preview — remove after approval
 
 // Guards teacher routes: unauthenticated users are redirected to login.
 function TeacherRoute({ children }) {
@@ -50,9 +49,6 @@ export default function App() {
         <Route path="/join" element={<StudentJoin />} />
         <Route path="/student/:sessionId" element={<StudentAnswer />} />
         <Route path="/student/:sessionId/done" element={<StudentDone />} />
-
-        {/* TEMP design preview route — remove after approval */}
-        <Route path="/preview/cosmic-student" element={<DiscordStudentPreview />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
