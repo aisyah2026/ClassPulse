@@ -3,7 +3,7 @@
 
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { StudentShell, Panel, Eyebrow, CosmicButton, Motto } from '../../components/StudentShell'
+import { Button, Card, Input } from '../../components/ui'
 
 export default function StudentJoin() {
   const navigate = useNavigate()
@@ -32,54 +32,29 @@ export default function StudentJoin() {
   }
 
   return (
-    <StudentShell>
-      <Eyebrow>
-        <span aria-hidden="true">🔒</span> Anonymous
-      </Eyebrow>
-      <h1 className="cosmic-display mt-4 text-[44px] text-white">Join your classroom</h1>
-      <p className="mt-4 max-w-[340px] text-base leading-[1.5] tracking-[0.013em] text-fog">
-        No account needed — your answers stay anonymous.
-      </p>
-
-      <Panel className="mt-8">
-        <form onSubmit={submit} noValidate>
-          <label htmlFor="join-code" className="block text-sm font-bold uppercase tracking-[0.08em] text-white">
-            Session join code
-          </label>
-          <input
-            id="join-code"
+    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-8">
+      <Card className="w-full max-w-sm text-center">
+        <img src="/pulse.svg" alt="ClassPulse logo" className="mx-auto h-12 w-12" />
+        <h1 className="mt-3 text-xl font-bold">Join your classroom</h1>
+        <p className="mt-1 text-sm text-slate-500">No account needed — your answers stay anonymous.</p>
+        <form onSubmit={submit} className="mt-6 space-y-4">
+          <Input
+            label="Session join code"
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="e.g. K7QP2M"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            maxLength={12}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'join-error' : undefined}
-            className={`mt-3 w-full rounded-[12px] border-2 bg-not-quite-black px-4 py-4 text-center font-mono text-2xl font-bold tracking-[0.3em] text-white outline-none transition-colors placeholder:text-base placeholder:tracking-[0.12em] placeholder:text-greyple focus:border-blurple ${
-              error ? 'border-ekko-red' : 'border-dim-grey'
-            }`}
+            className="text-center font-mono text-lg tracking-widest"
           />
-          {error && (
-            <p id="join-error" role="alert" className="mt-3 text-sm font-semibold text-[#ff7a9f]">
-              {error}
-            </p>
-          )}
-          <CosmicButton type="submit" className="mt-6" disabled={busy}>
+          {error && <p className="text-sm text-red-600">{error}</p>}
+          <Button type="submit" className="w-full" disabled={busy}>
             {busy ? 'Joining…' : 'Join session'}
-          </CosmicButton>
+          </Button>
         </form>
-      </Panel>
-
-      <div className="mt-auto pt-10">
-        <Motto />
-        <p className="mt-2 text-center text-xs">
-          <Link to="/login" className="font-semibold text-fog/70 underline-offset-4 hover:text-white hover:underline">
-            Teacher? Log in here
-          </Link>
+        <p className="mt-4 text-xs text-slate-400">ClassPulse — Making Every Voice Count</p>
+        <p className="mt-1 text-xs">
+          <Link to="/login" className="text-slate-400 hover:underline">Teacher? Log in here</Link>
         </p>
-      </div>
-    </StudentShell>
+      </Card>
+    </div>
   )
 }
