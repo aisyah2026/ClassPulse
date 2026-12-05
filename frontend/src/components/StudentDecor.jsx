@@ -141,7 +141,7 @@ const arrowStroke = { fill: 'none', stroke: '#030302', strokeWidth: 1.5, strokeL
 // Curly arrow from top-right down to bottom-left.
 export function CurlyArrowDownLeft({ className = '' }) {
   return (
-    <svg viewBox="0 0 80 70" className={className} aria-hidden="true">
+    <svg viewBox="0 0 80 70" className={`pointer-events-none ${className}`} aria-hidden="true">
       <path d="M70 6 C 74 30, 50 40, 34 34 C 20 29, 24 14, 34 20 C 44 26, 30 52, 10 62" {...arrowStroke} />
       <path d="M19.9 63.4 L10 62 L14.7 53.2" {...arrowStroke} />
     </svg>
@@ -151,7 +151,7 @@ export function CurlyArrowDownLeft({ className = '' }) {
 // Curly arrow pointing right (desktop two-column layouts).
 export function CurlyArrowRight({ className = '' }) {
   return (
-    <svg viewBox="0 0 90 50" className={className} aria-hidden="true">
+    <svg viewBox="0 0 90 50" className={`pointer-events-none ${className}`} aria-hidden="true">
       <path d="M4 30 C 20 44, 40 44, 46 30 C 50 20, 40 14, 36 22 C 32 32, 56 40, 84 24" {...arrowStroke} />
       <path d="M74 23.1 L84 24 L79.8 33.1" {...arrowStroke} />
     </svg>
@@ -161,7 +161,7 @@ export function CurlyArrowRight({ className = '' }) {
 // Short arrow curling downward.
 export function ShortArrowDown({ className = '' }) {
   return (
-    <svg viewBox="0 0 40 50" className={className} aria-hidden="true">
+    <svg viewBox="0 0 40 50" className={`pointer-events-none ${className}`} aria-hidden="true">
       <path d="M8 4 C 30 10, 32 30, 20 44" {...arrowStroke} />
       <path d="M28.6 41.7 L20 44 L20.9 35.1" {...arrowStroke} />
     </svg>
@@ -230,7 +230,7 @@ export function DashedOrbit({ className = 'h-32 w-32' }) {
   return (
     <svg
       viewBox="0 0 128 128"
-      className={`cp-motion animate-cp-spin ${className}`}
+      className={`pointer-events-none cp-motion animate-cp-spin ${className}`}
       aria-hidden="true"
     >
       <circle cx="64" cy="64" r="58" fill="none" stroke="#030302" strokeWidth="1.5" strokeDasharray="6 9" strokeLinecap="round" vectorEffect="non-scaling-stroke" />

@@ -509,7 +509,7 @@ export function SessionCard({ to, title, status, meta, stats }) {
             <p className="mt-1 text-[13px] leading-[1.5] text-cap-graphite">{meta}</p>
           </div>
         </div>
-        <div className="flex gap-6 pl-14 text-center md:gap-8 md:pl-0">
+        <div className="flex gap-4 pl-14 text-center min-[360px]:gap-6 md:gap-8 md:pl-0">
           {stats.map((s) => (
             <div key={s.label}>
               <div className="font-cap-display text-2xl font-bold tracking-[-0.5px] text-cap-ink">{s.value}</div>
