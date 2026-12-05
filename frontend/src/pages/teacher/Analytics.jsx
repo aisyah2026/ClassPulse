@@ -1,86 +1,123 @@
 // Analytics: participation stats, answer + confidence distributions (Recharts),
 // anonymised short-answer responses.
 
-import { useParams, Link } from 'react-router-dom'
+import { useCallback } from 'react'
+import { useParams } from 'react-router-dom'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid } from 'recharts'
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend,
-} from 'recharts'
-import { Card, PageHeader, StatCard, Spinner } from '../../components/ui'
+  CONTAINER,
+  Card,
+  CardTitle,
+  PageHeader,
+  MetricCard,
+  Spinner,
+  SectionHeading,
+  QuoteCard,
+  TextLink,
+  CHART,
+} from '../../components/TeacherUI'
 import { fetchAnalytics } from '../../services/api'
 import { usePolling } from '../../services/usePolling'
 
-const CONFIDENCE_COLORS = ['#4f46e5', '#818cf8', '#f59e0b', '#94a3b8']
+const CONFIDENCE_COLORS = ['#1a1a1d', '#a7a2a1', '#945424', '#fde68a']
 
 export default function Analytics() {
   const { sessionId } = useParams()
-  const { data } = usePolling(() => fetchAnalytics(sessionId), 2000)
+  // Stable fetcher so usePolling keeps its 2-second interval.
+  const fetchSessionAnalytics = useCallback(() => fetchAnalytics(sessionId), [sessionId])
+  const { data } = usePolling(fetchSessionAnalytics, 2000)
 
   if (!data) return <Spinner />
 
   return (
-    <>
+    <div className="pb-24">
       <PageHeader
         title="Classroom analytics"
         subtitle="Live participation and response distributions"
-        actions={<Link to={`/sessions/${sessionId}/live`} className="text-sm font-medium text-brand-600 hover:underline self-center">Back to live classroom</Link>}
+        actions={<TextLink to={`/sessions/${sessionId}/live`}>Back to live classroom</TextLink>}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Participants joined" value={data.participantsJoined} />
-        <StatCard label="Responses submitted" value={data.responsesSubmitted} />
-        <StatCard label="Participation rate" value={`${data.participationRate}%`} />
-      </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card>
-          <h3 className="font-semibold">Answer distribution (MCQ)</h3>
-          <p className="text-xs text-slate-500">Selected options across all responses for the active question</p>
-          <div className="mt-4 h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.answerDistribution}>
-                <XAxis dataKey="option" />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="count" fill="#4f46e5" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        <Card>
-          <h3 className="font-semibold">Confidence distribution</h3>
-          <p className="text-xs text-slate-500">How confident students felt when answering</p>
-          <div className="mt-4 h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={data.confidenceDistribution} dataKey="count" nameKey="level" outerRadius={90} label>
-                  {data.confidenceDistribution.map((entry, i) => (
-                    <Cell key={entry.level} fill={CONFIDENCE_COLORS[i % CONFIDENCE_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-      </div>
-
-      <Card className="mt-4">
-        <h3 className="font-semibold">Anonymised short-answer responses</h3>
-        <p className="text-xs text-slate-500">Only response content is shown — no student identities exist in ClassPulse.</p>
-        <div className="mt-3 space-y-2">
-          {data.shortAnswers.map((a) => (
-            <div key={a.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-slate-200 px-4 py-3">
-              <p className="text-sm text-slate-700">{a.answer}</p>
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <span>participant {a.id}</span>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-500">{a.confidence}</span>
-              </div>
-            </div>
-          ))}
+      <div className={CONTAINER}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <MetricCard icon="people" tone="blue" label="Participants joined" value={data.participantsJoined} />
+          <MetricCard icon="inbox" tone="lilac" label="Responses submitted" value={data.responsesSubmitted} />
+          <MetricCard icon="pulse" tone="butter" label="Participation rate" value={`${data.participationRate}%`} />
         </div>
-      </Card>
-    </>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card>
+            <CardTitle icon="chart" tone="blue" sub="Selected options across all responses for the active question">
+              Answer distribution (MCQ)
+            </CardTitle>
+            <div className="mt-6 h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.answerDistribution} margin={{ top: 24, right: 8, left: -12, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke={CHART.grid} />
+                  <XAxis dataKey="option" tick={CHART.xTick} axisLine={{ stroke: CHART.axis }} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={CHART.tick} axisLine={false} tickLine={false} />
+                  <Tooltip {...CHART.tooltip} />
+                  <Bar dataKey="count" fill={CHART.ink} radius={[6, 6, 0, 0]} label={CHART.barLabel} maxBarSize={56} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+
+          <Card>
+            <CardTitle icon="pulse" tone="butter" sub="How confident students felt when answering">
+              Confidence distribution
+            </CardTitle>
+            <div className="mt-6 flex flex-col items-center gap-6 sm:flex-row">
+              <div className="h-60 w-full sm:w-1/2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={data.confidenceDistribution}
+                      dataKey="count"
+                      nameKey="level"
+                      outerRadius={88}
+                      stroke="#ffffff"
+                      strokeWidth={2}
+                      label={{ fill: CHART.ink, fontSize: 12, fontWeight: 600 }}
+                      labelLine={{ stroke: CHART.axis }}
+                    >
+                      {data.confidenceDistribution.map((entry, i) => (
+                        <Cell key={entry.level} fill={CONFIDENCE_COLORS[i % CONFIDENCE_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip {...CHART.tooltip} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <ul className="w-full space-y-2.5 sm:w-1/2">
+                {data.confidenceDistribution.map((entry, i) => (
+                  <li key={entry.level} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="flex items-center gap-2.5 text-cap-charcoal">
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-[4px] border border-black/5"
+                        style={{ background: CONFIDENCE_COLORS[i % CONFIDENCE_COLORS.length] }}
+                        aria-hidden="true"
+                      />
+                      {entry.level}
+                    </span>
+                    <span className="font-semibold text-cap-ink">{entry.count}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Card>
+        </div>
+
+        <div className="mt-14">
+          <SectionHeading sub="Only response content is shown — no student identities exist in ClassPulse.">
+            Anonymised short-answer responses
+          </SectionHeading>
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {data.shortAnswers.map((a) => (
+              <QuoteCard key={a.id} answer={a.answer} id={a.id} confidence={a.confidence} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

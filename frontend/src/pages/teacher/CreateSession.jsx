@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Input, PageHeader, Alert } from '../../components/ui'
+import { CONTAINER, Button, Card, Input, PageHeader, Notice, Icon } from '../../components/TeacherUI'
 import { createSession } from '../../services/api'
 
 export default function CreateSession() {
@@ -26,32 +26,44 @@ export default function CreateSession() {
   }
 
   return (
-    <>
+    <div className="pb-24">
       <PageHeader title="Create a new session" subtitle="Students will join this session with a code or QR scan" />
-      <Card className="max-w-lg">
-        <form onSubmit={submit} className="space-y-4">
-          <Input
-            label="Session title"
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            error={errors.title}
-            placeholder="Week 7 — Inheritance and Polymorphism"
-          />
-          <Input
-            label="Course (optional)"
-            value={form.course}
-            onChange={(e) => setForm({ ...form, course: e.target.value })}
-            placeholder="FOP WIX1002"
-          />
-          <Alert kind="info">
-            A unique session ID and a short join code will be generated automatically when you create the session.
-          </Alert>
-          <div className="flex gap-2">
-            <Button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create session'}</Button>
-            <Button type="button" variant="secondary" onClick={() => navigate(-1)}>Cancel</Button>
-          </div>
-        </form>
-      </Card>
-    </>
+      <div className={CONTAINER}>
+        <Card className="max-w-[560px]">
+          <form onSubmit={submit} className="space-y-5">
+            <Input
+              label="Session title"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              error={errors.title}
+              placeholder="Week 7 — Inheritance and Polymorphism"
+            />
+            <Input
+              label="Course (optional)"
+              value={form.course}
+              onChange={(e) => setForm({ ...form, course: e.target.value })}
+              placeholder="FOP WIX1002"
+            />
+            <Notice kind="info">
+              A unique session ID and a short join code will be generated automatically when you create the session.
+            </Notice>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={busy}>
+                {busy ? (
+                  'Creating…'
+                ) : (
+                  <>
+                    Create session <Icon name="arrowRight" />
+                  </>
+                )}
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </Card>
+      </div>
+    </div>
   )
 }

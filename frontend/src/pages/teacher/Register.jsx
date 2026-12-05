@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Button, Card, Input, Alert } from '../../components/ui'
+import { useNavigate } from 'react-router-dom'
+import { Button, Card, Input, Notice, BrandLink, TextLink, Icon } from '../../components/TeacherUI'
 import { registerTeacher } from '../../services/api'
 import { useAuth } from '../../services/AuthContext'
 
@@ -42,28 +42,46 @@ export default function Register() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-8">
-      <Card className="w-full max-w-md">
-        <div className="mb-6 text-center">
-          <img src="/pulse.svg" alt="ClassPulse logo" className="mx-auto h-10 w-10" />
-          <h1 className="mt-3 text-xl font-bold">Create your teacher account</h1>
-          <p className="mt-1 text-sm text-slate-500">Only teachers register — students join with a code.</p>
+    <div className="relative min-h-screen overflow-hidden bg-cap-paper font-cap-ui text-cap-graphite antialiased">
+      <div className="cap-glow-strong pointer-events-none absolute inset-x-0 top-0 h-[680px]" aria-hidden="true" />
+
+      <main className="relative mx-auto flex min-h-screen w-full max-w-[440px] flex-col justify-center px-5 py-14">
+        <div className="text-center">
+          <BrandLink />
+          <h1 className="mt-8 font-cap-display text-[40px] font-bold leading-[1.05] tracking-[-1.2px] text-cap-ink md:text-[48px] md:tracking-[-1.44px]">
+            Create your teacher account
+          </h1>
+          <p className="mt-3 text-base leading-[1.56] text-cap-graphite md:text-lg">Only teachers register — students join with a code.</p>
         </div>
-        {serverError && <Alert kind="error" >{serverError}</Alert>}
-        <form onSubmit={submit} className="mt-4 space-y-4">
-          <Input label="Full name" value={form.fullName} onChange={update('fullName')} error={errors.fullName} placeholder="Dr. Jane Smith" />
-          <Input label="Email" type="email" value={form.email} onChange={update('email')} error={errors.email} placeholder="jane@university.edu" />
-          <Input label="Password" type="password" value={form.password} onChange={update('password')} error={errors.password} placeholder="At least 6 characters" />
-          <Input label="Confirm password" type="password" value={form.confirm} onChange={update('confirm')} error={errors.confirm} />
-          <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? 'Creating account…' : 'Register'}
-          </Button>
-        </form>
-        <p className="mt-4 text-center text-sm text-slate-500">
-          Already have an account?{' '}
-          <Link to="/login" className="font-medium text-brand-600 hover:underline">Log in</Link>
+
+        {serverError && (
+          <Notice kind="warm" role="alert" className="mt-6">
+            {serverError}
+          </Notice>
+        )}
+
+        <Card className="mt-6">
+          <form onSubmit={submit} className="space-y-5">
+            <Input label="Full name" autoComplete="name" value={form.fullName} onChange={update('fullName')} error={errors.fullName} placeholder="Dr. Jane Smith" />
+            <Input label="Email" type="email" autoComplete="email" value={form.email} onChange={update('email')} error={errors.email} placeholder="jane@university.edu" />
+            <Input label="Password" type="password" autoComplete="new-password" value={form.password} onChange={update('password')} error={errors.password} placeholder="At least 6 characters" />
+            <Input label="Confirm password" type="password" autoComplete="new-password" value={form.confirm} onChange={update('confirm')} error={errors.confirm} />
+            <Button type="submit" className="w-full" disabled={busy}>
+              {busy ? (
+                'Creating account…'
+              ) : (
+                <>
+                  Register <Icon name="arrowRight" />
+                </>
+              )}
+            </Button>
+          </form>
+        </Card>
+
+        <p className="mt-6 text-center text-sm text-cap-graphite">
+          Already have an account? <TextLink to="/login" tone="amber">Log in</TextLink>
         </p>
-      </Card>
+      </main>
     </div>
   )
 }

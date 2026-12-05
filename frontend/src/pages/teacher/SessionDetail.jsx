@@ -3,8 +3,20 @@
 
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Button, Card, PageHeader, StatusBadge, Spinner, StatCard } from '../../components/ui'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
+import {
+  CONTAINER,
+  Card,
+  CardTitle,
+  PageHeader,
+  StatusBadge,
+  Spinner,
+  MetricCard,
+  QuestionRow,
+  Icon,
+  buttonClass,
+  CHART,
+} from '../../components/TeacherUI'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { fetchSession, fetchQuestions, fetchAnalytics } from '../../services/api'
 
 export default function SessionDetail() {
@@ -22,56 +34,71 @@ export default function SessionDetail() {
   if (!session || !questions || !analytics) return <Spinner />
 
   return (
-    <>
+    <div className="pb-24">
       <PageHeader
         title={session.title}
-        subtitle={`${session.course ?? ''} · ${new Date(session.createdAt).toLocaleString()} · Join code ${session.joinCode}`}
-        actions={<Link to="/dashboard"><Button variant="secondary">Back to dashboard</Button></Link>}
+        subtitle={
+          <>
+            {session.course ?? ''} · {new Date(session.createdAt).toLocaleString()} · Join code{' '}
+            <span className="font-cap-mono font-medium text-cap-ink">{session.joinCode}</span>
+          </>
+        }
+        actions={
+          <Link to="/dashboard" className={buttonClass('secondary')}>
+            Back to dashboard
+          </Link>
+        }
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Participants joined" value={session.participantCount} />
-        <StatCard label="Responses submitted" value={session.responseCount} />
-        <StatCard label="Status" value={<StatusBadge status={session.status} />} />
+      <div className={CONTAINER}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <MetricCard icon="people" tone="blue" label="Participants joined" value={session.participantCount} />
+          <MetricCard icon="inbox" tone="lilac" label="Responses submitted" value={session.responseCount} />
+          <MetricCard icon="pulse" tone="butter" label="Status" value={<StatusBadge status={session.status} size="lg" />} />
+        </div>
+
+        <Card className="mt-4">
+          <CardTitle icon="list" tone="blue">
+            Questions and results
+          </CardTitle>
+          <div className="mt-5 space-y-2">
+            {questions.map((q, i) => (
+              <QuestionRow
+                key={q.id}
+                index={i}
+                question={q}
+                right={
+                  <>
+                    <StatusBadge status={q.status} />
+                    {q.status === 'ended' && (
+                      <Link to={`/sessions/${sessionId}/questions/${q.id}/ai`} className={buttonClass('secondary', 'sm')}>
+                        <Icon name="sparkle" className="h-3.5 w-3.5" /> AI insights
+                      </Link>
+                    )}
+                  </>
+                }
+              />
+            ))}
+          </div>
+        </Card>
+
+        <Card className="mt-4 max-w-[760px]">
+          <CardTitle icon="chart" tone="butter">
+            Saved answer distribution
+          </CardTitle>
+          <div className="mt-6 h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={analytics.answerDistribution} margin={{ top: 24, right: 8, left: -12, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke={CHART.grid} />
+                <XAxis dataKey="option" tick={CHART.xTick} axisLine={{ stroke: CHART.axis }} tickLine={false} />
+                <YAxis allowDecimals={false} tick={CHART.tick} axisLine={false} tickLine={false} />
+                <Tooltip {...CHART.tooltip} />
+                <Bar dataKey="count" fill={CHART.ink} radius={[6, 6, 0, 0]} label={CHART.barLabel} maxBarSize={56} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
       </div>
-
-      <Card className="mt-4">
-        <h3 className="font-semibold">Questions and results</h3>
-        <div className="mt-3 space-y-2">
-          {questions.map((q, i) => (
-            <div key={q.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-4 py-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-slate-800">{i + 1}. {q.text}</p>
-                <p className="text-xs text-slate-500">
-                  {q.type === 'mcq' ? 'Multiple choice' : 'Short answer'} · {q.responses} responses
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <StatusBadge status={q.status} />
-                {q.status === 'ended' && (
-                  <Link to={`/sessions/${sessionId}/questions/${q.id}/ai`}>
-                    <Button variant="secondary" className="!px-3 !py-1.5 text-xs">AI insights</Button>
-                  </Link>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      <Card className="mt-4">
-        <h3 className="font-semibold">Saved answer distribution</h3>
-        <div className="mt-4 h-56">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={analytics.answerDistribution}>
-              <XAxis dataKey="option" />
-              <YAxis allowDecimals={false} />
-              <Tooltip />
-              <Bar dataKey="count" fill="#4f46e5" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </Card>
-    </>
+    </div>
   )
 }

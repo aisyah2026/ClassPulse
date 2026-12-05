@@ -67,3 +67,60 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .cp-motion { animation: none !important; }
 }
+
+/* ---------------------------------------------------------------------------
+   Teacher interface theme ("Capacities"): white knowledge-work canvas, ink
+   headlines, graphite body, warm-grey borders, pastel icon tiles and a warm
+   sunlit glow. All tokens are cap-prefixed so other pages are unaffected.
+   --------------------------------------------------------------------------- */
+@theme {
+  --color-cap-paper: #ffffff;
+  --color-cap-ink: #1a1a1d;
+  --color-cap-charcoal: #454447;
+  --color-cap-graphite: #5c5959;
+  --color-cap-ash: #a7a2a1;
+  --color-cap-porcelain: #f5f4f3;
+  --color-cap-stone: #ecebea;
+  --color-cap-butter: #fffbeb;
+  --color-cap-honey: #fde68a;
+  --color-cap-amber: #945424;
+  --color-cap-cloud: #eff6ff;
+  --color-cap-blue-edge: #d2e6fe;
+  --color-cap-lilac: #faf5ff;
+  --color-cap-lilac-edge: #f0e2ff;
+
+  --font-cap-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-cap-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-cap-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --shadow-cap-card: rgba(0, 0, 0, 0.04) 0px 1px 2px 0px;
+  --shadow-cap-hover: rgba(0, 0, 0, 0.05) 0px 2px 4px 0px, rgba(0, 0, 0, 0.03) 0px 1px 2px 0px;
+  --shadow-cap-frame: rgba(0, 0, 0, 0.08) 0px 4px 12px 0px, rgba(0, 0, 0, 0.04) 0px 2px 4px 0px;
+
+  --animate-cap-pulse: cap-pulse 1.6s ease-in-out infinite;
+  @keyframes cap-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.75); }
+  }
+}
+
+/* Sunlit glows: strong (auth pages, dashboard hero), header (page tops),
+   warm (announcement strip + warm notices, over butter), soft (live panel). */
+.cap-glow-strong {
+  background-image: radial-gradient(100% 70% at 50% 0%, oklch(0.9243 0.1151 95.76 / 0.42) 0%, rgba(0, 0, 0, 0) 100%);
+}
+.cap-glow-header {
+  background-image: radial-gradient(100% 70% at 15% 0%, oklch(0.9243 0.1151 95.76 / 0.28) 0%, rgba(0, 0, 0, 0) 100%);
+}
+.cap-glow-warm {
+  background-color: #fffbeb;
+  background-image: radial-gradient(100% 70% at 50% 0%, oklch(0.9243 0.1151 95.76 / 0.5) 0%, rgba(0, 0, 0, 0) 100%);
+}
+.cap-glow-soft {
+  background-color: #ffffff;
+  background-image: radial-gradient(100% 70% at 50% 0%, oklch(0.9243 0.1151 95.76 / 0.3) 0%, rgba(0, 0, 0, 0) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-motion { animation: none !important; }
+}

@@ -21,9 +21,9 @@ function TeacherRoute({ children }) {
   const { teacher } = useAuth()
   if (!teacher) return <Navigate to="/login" replace />
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-cap-paper font-cap-ui text-cap-graphite antialiased">
       <TeacherNav teacher={teacher} />
-      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+      <main>{children}</main>
     </div>
   )
 }

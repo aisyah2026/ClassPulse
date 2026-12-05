@@ -1,80 +1,116 @@
 // Live classroom: current question, live response counter, launch/end controls.
 // Polls every 2 seconds (mock-backed in Part 1; Java backend in Part 4+).
 
+import { useCallback } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Button, Card, PageHeader, StatusBadge, Spinner, StatCard } from '../../components/ui'
+import {
+  CONTAINER,
+  Button,
+  Card,
+  CardTitle,
+  PageHeader,
+  StatusBadge,
+  Spinner,
+  MetricCard,
+  QuestionRow,
+  LiveDot,
+  TextLink,
+  Icon,
+  buttonClass,
+} from '../../components/TeacherUI'
 import { fetchQuestions, fetchAnalytics } from '../../services/api'
 import { usePolling } from '../../services/usePolling'
 
 export default function LiveClassroom() {
   const { sessionId } = useParams()
-  const { data: questions } = usePolling(() => fetchQuestions(sessionId), 2000)
-  const { data: stats } = usePolling(() => fetchAnalytics(sessionId), 2000)
+  // Stable fetchers so each usePolling keeps its 2-second interval.
+  const fetchSessionQuestions = useCallback(() => fetchQuestions(sessionId), [sessionId])
+  const fetchSessionStats = useCallback(() => fetchAnalytics(sessionId), [sessionId])
+  const { data: questions } = usePolling(fetchSessionQuestions, 2000)
+  const { data: stats } = usePolling(fetchSessionStats, 2000)
 
   if (!questions || !stats) return <Spinner />
   const active = questions.find((q) => q.status === 'active')
 
   return (
-    <>
+    <div className="pb-24">
       <PageHeader
         title="Live classroom"
+        titleAfter={<LiveDot pulse className="h-2.5 w-2.5" />}
         subtitle="Question state and participation refresh automatically every 2 seconds"
-        actions={<Link to={`/sessions/${sessionId}/questions/new`}><Button variant="secondary">+ New question</Button></Link>}
+        actions={
+          <Link to={`/sessions/${sessionId}/questions/new`} className={buttonClass('secondary')}>
+            + New question
+          </Link>
+        }
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Participants joined" value={stats.participantsJoined} />
-        <StatCard label="Responses submitted" value={stats.responsesSubmitted} />
-        <StatCard label="Participation" value={`${stats.participationRate}%`} sub="of joined participants" />
-      </div>
+      <div className={CONTAINER}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <MetricCard icon="people" tone="blue" label="Participants joined" value={stats.participantsJoined} />
+          <MetricCard icon="inbox" tone="lilac" label="Responses submitted" value={stats.responsesSubmitted} />
+          <MetricCard icon="pulse" tone="butter" label="Participation" value={`${stats.participationRate}%`} sub="of joined participants" />
+        </div>
 
-      <Card className="mt-4">
-        <h3 className="font-semibold">Current question</h3>
-        {active ? (
-          <div className="mt-3">
-            <div className="flex items-center gap-2">
-              <StatusBadge status="launched" />
-              <span className="text-xs text-slate-500">{active.type === 'mcq' ? 'Multiple choice' : 'Short answer'}</span>
-            </div>
-            <p className="mt-2 text-lg font-medium text-slate-800">{active.text}</p>
-            {active.options && (
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {active.options.map((o, i) => (
-                  <li key={i} className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
-                    {'ABCD'[i]}. {o}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="mt-4 flex gap-2">
-              <Button variant="danger">End question</Button>
-              <span className="text-xs text-slate-500 self-center">
-                Answer key stays private until the question ends.
-              </span>
-            </div>
-          </div>
-        ) : (
-          <p className="mt-2 text-sm text-slate-500">
-            No question is currently launched. Create and launch a question from the question editor, or relaunch from the list in{' '}
-            <Link to={`/sessions/${sessionId}`} className="text-brand-600 hover:underline">session overview</Link>.
-          </p>
-        )}
-      </Card>
-
-      <Card className="mt-4">
-        <h3 className="font-semibold">Question queue</h3>
-        <div className="mt-3 space-y-2">
-          {questions.map((q, i) => (
-            <div key={q.id} className="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-2.5">
-              <span className="truncate text-sm text-slate-700">{i + 1}. {q.text}</span>
-              <div className="flex shrink-0 items-center gap-2">
-                <span className="text-xs text-slate-500">{q.responses} responses</span>
-                <StatusBadge status={q.status} />
+        <Card className="mt-4">
+          <CardTitle icon="pulse" tone="butter">
+            Current question
+          </CardTitle>
+          {active ? (
+            <div className="cap-glow-soft mt-5 rounded-xl border border-cap-honey p-5 md:p-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge status="launched" />
+                <span className="text-[13px] text-cap-graphite">{active.type === 'mcq' ? 'Multiple choice' : 'Short answer'}</span>
+              </div>
+              <p className="mt-3 font-cap-display text-[22px] font-bold leading-[1.25] tracking-[-0.5px] text-cap-ink md:text-[28px] md:tracking-[-0.7px]">
+                {active.text}
+              </p>
+              {active.options && (
+                <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {active.options.map((o, i) => (
+                    <li key={i} className="rounded-[8px] border border-cap-stone bg-cap-paper px-3 py-2.5 text-sm text-cap-ink">
+                      <span className="font-semibold">{'ABCD'[i]}.</span> <span className="font-cap-mono">{o}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <Button variant="secondary">
+                  <Icon name="stop" className="h-3.5 w-3.5" /> End question
+                </Button>
+                <span className="text-[13px] text-cap-graphite">Answer key stays private until the question ends.</span>
               </div>
             </div>
-          ))}
-        </div>
-      </Card>
-    </>
+          ) : (
+            <p className="mt-4 text-[15px] leading-[1.6] text-cap-graphite">
+              No question is currently launched. Create and launch a question from the question editor, or relaunch from the list in{' '}
+              <TextLink to={`/sessions/${sessionId}`}>session overview</TextLink>.
+            </p>
+          )}
+        </Card>
+
+        <Card className="mt-4">
+          <CardTitle icon="list" tone="blue">
+            Question queue
+          </CardTitle>
+          <div className="mt-5 space-y-2">
+            {questions.map((q, i) => (
+              <QuestionRow
+                key={q.id}
+                index={i}
+                question={q}
+                meta={q.type === 'mcq' ? 'Multiple choice' : 'Short answer'}
+                right={
+                  <>
+                    <span className="text-[13px] text-cap-graphite">{q.responses} responses</span>
+                    <StatusBadge status={q.status} />
+                  </>
+                }
+              />
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
   )
 }
