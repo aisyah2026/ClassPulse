@@ -16,11 +16,13 @@ import {
   Icon,
   buttonClass,
 } from '../../components/TeacherUI'
-import { fetchSession, fetchQuestions } from '../../services/api'
+import { fetchSession, fetchQuestions, endSession } from '../../services/api'
 import { usePolling } from '../../services/usePolling'
+import { useAuthError } from '../../services/useAuthError'
 
 export default function SessionOverview() {
   const { sessionId } = useParams()
+  const handleAuthError = useAuthError()
   // Stable fetchers so usePolling keeps its intervals (an inline arrow
   // would restart the poll, and refetch, on every render).
   const fetchCurrentSession = useCallback(() => fetchSession(sessionId), [sessionId])
@@ -29,6 +31,17 @@ export default function SessionOverview() {
   // Poll questions too so statuses stay current while a session is live.
   const { data: questions, error: questionsError } = usePolling(fetchSessionQuestions, 5000)
 
+  const handleEndSession = async () => {
+    try {
+      await endSession(sessionId)
+    } catch (err) {
+      console.error('End session failed:', err.message)
+    }
+  }
+
+  if ((sessionError && handleAuthError(sessionError)) || (questionsError && !sessionError && handleAuthError(questionsError))) {
+    return null
+  }
   if (sessionError || questionsError) {
     return (
       <div className={CONTAINER}>
@@ -120,7 +133,7 @@ export default function SessionOverview() {
           <Link to={`/sessions/${sessionId}/analytics`} className={buttonClass('secondary')}>
             <Icon name="chart" /> View analytics
           </Link>
-          <Button variant="secondary">
+          <Button variant="secondary" onClick={handleEndSession} disabled={session.status !== 'active'}>
             <Icon name="stop" className="h-3.5 w-3.5" /> {session.status === 'active' ? 'End session' : 'Session ended'}
           </Button>
         </div>

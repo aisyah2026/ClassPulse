@@ -103,6 +103,15 @@ public class ResponseManager {
         return count;
     }
 
+    /** Counts all responses submitted within a session. */
+    public synchronized int countBySession(String sessionId) {
+        int count = 0;
+        for (int i = 0; i < responseCount; i++) {
+            if (responses[i].getSessionId().equals(sessionId)) count++;
+        }
+        return count;
+    }
+
     public synchronized int getResponseCount() { return responseCount; }
 
     // ---------------- persistence support (Part 3) ----------------

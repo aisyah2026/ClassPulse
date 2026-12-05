@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { fetchQuestions } from '../../services/api'
+import { fetchActiveQuestion, submitResponse } from '../../services/api'
 import { usePolling } from '../../services/usePolling'
 import {
   StudentPage,
@@ -35,20 +35,42 @@ export default function StudentAnswer() {
   const navigate = useNavigate()
   // Stable fetcher so usePolling keeps its 2-second interval instead of
   // restarting (and re-fetching immediately) on every render.
-  const fetchSessionQuestions = useCallback(() => fetchQuestions(sessionId), [sessionId])
-  const { data: questions, error: pollError } = usePolling(fetchSessionQuestions, 2000)
+  const fetchCurrentQuestion = useCallback(() => fetchActiveQuestion(sessionId), [sessionId])
+  const { data: activeQuestion, error: pollError } = usePolling(fetchCurrentQuestion, 2000)
   const [selected, setSelected] = useState(null)
   const [shortAnswer, setShortAnswer] = useState('')
   const [confidence, setConfidence] = useState(null)
-  const [submitted, setSubmitted] = useState(false) // Part 4: tracked per participant on the backend
+  const [submitted, setSubmitted] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+
+  // The anonymous participant ID issued by the backend at join time.
+  const [participantId, setParticipantId] = useState(null)
+  useEffect(() => {
+    try {
+      setParticipantId(sessionStorage.getItem(`cp-participant-${sessionId}`))
+    } catch {
+      setParticipantId(null)
+    }
+  }, [sessionId])
+
+  // Answered questions on this device — lets the backend-enforced duplicate
+  // rule show a friendly screen instead of a raw 409 after a page reload.
+  const [answeredIds, setAnsweredIds] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(`cp-answered-${sessionId}`) ?? '[]')
+    } catch {
+      return []
+    }
+  })
 
   useEffect(() => {
     setSelected(null)
     setShortAnswer('')
     setConfidence(null)
     setSubmitted(false)
-  }, [sessionId])
+    setError(null)
+  }, [sessionId, activeQuestion?.id])
 
   const header = (
     <StudentHeader>
@@ -69,7 +91,9 @@ export default function StudentAnswer() {
     )
   }
 
-  if (!questions) {
+  // undefined = first poll still in flight (spinner); null = no live question
+  // yet (waiting screen). usePolling guarantees this distinction.
+  if (activeQuestion === undefined) {
     return (
       <StudentPage header={header} padX="px-5">
         <SoftLoader />
@@ -77,17 +101,75 @@ export default function StudentAnswer() {
     )
   }
 
-  const active = questions.find((q) => q.status === 'active')
+  const active = activeQuestion
+  const alreadyAnswered = answeredIds.includes(active.id)
+
+  // Missing participant id (e.g. deep link without joining, cleared storage):
+  // send the student back to the join screen rather than failing on submit.
+  if (!participantId) {
+    return (
+      <StudentPage header={header} padX="px-5">
+        <div className="cp-soft rounded-[12px] border-[1.5px] border-cp-ink bg-cp-surface p-5 shadow-cp-card">
+          <h1 className="text-[24px] font-semibold leading-[1.2]">almost there</h1>
+          <p className="mt-2 text-[16px] leading-[1.5] text-cp-graphite">
+            Join the classroom first with the 6-letter code from your teacher.
+          </p>
+        </div>
+      </StudentPage>
+    )
+  }
 
   const canSubmit =
     active && confidence !== null && (active.type === 'mcq' ? selected !== null : shortAnswer.trim().length > 0)
 
   const handleSubmit = async () => {
-    if (!canSubmit) return
-    // Part 4: POST answer + confidence; the Java backend rejects duplicates
-    // (DuplicateResponseException) and closed questions (SessionClosedException).
-    setSubmitted(true)
-    navigate(`/student/${sessionId}/done`)
+    if (!canSubmit || busy) return
+    setBusy(true)
+    setError(null)
+    const answer = active.type === 'mcq' ? 'ABCD'[selected] : shortAnswer.trim()
+    try {
+      // The backend performs all final validation (duplicates, closed
+      // questions, confidence levels) and stores the anonymised response.
+      await submitResponse({
+        sessionId,
+        participantId,
+        questionId: active.id,
+        answer,
+        confidence,
+      })
+      try {
+        const next = [...answeredIds, active.id]
+        setAnsweredIds(next)
+        sessionStorage.setItem(`cp-answered-${sessionId}`, JSON.stringify(next))
+      } catch { /* private mode */ }
+      navigate(`/student/${sessionId}/done`)
+    } catch (err) {
+      if (err.status === 403) {
+        // Stale participant (backend restarted, or storage cleared): re-join.
+        try {
+          sessionStorage.removeItem(`cp-participant-${sessionId}`)
+        } catch { /* private mode */ }
+        navigate('/join', { replace: true })
+      } else if (err.status === 409) {
+        // 409 covers duplicates AND ended questions/sessions — branch on message.
+        const closed = /has ended/i.test(err.message)
+        if (closed) {
+          // Show the teacher-driven state; no submit retry against it.
+          setError(err.message)
+        } else {
+          setError('You have already answered this question.')
+          try {
+            const next = [...answeredIds, active.id]
+            setAnsweredIds(next)
+            sessionStorage.setItem(`cp-answered-${sessionId}`, JSON.stringify(next))
+          } catch { /* private mode */ }
+        }
+      } else {
+        setError(err.message)
+      }
+    } finally {
+      setBusy(false)
+    }
   }
 
   // ---- Waiting: no active question ----------------------------------------
@@ -122,8 +204,8 @@ export default function StudentAnswer() {
     )
   }
 
-  // ---- Submitted (kept from original flow) --------------------------------
-  if (submitted) {
+  // ---- Submitted (after successful submit, or already answered on this device)
+  if (submitted || alreadyAnswered) {
     return (
       <StudentPage header={header}>
         <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-16">
@@ -244,8 +326,8 @@ export default function StudentAnswer() {
               {error}
             </p>
           )}
-          <PillButton className="mt-8 md:h-[58px]" onClick={handleSubmit} disabled={!canSubmit}>
-            submit answer <span aria-hidden="true">→</span>
+          <PillButton className="mt-8 md:h-[58px]" onClick={handleSubmit} disabled={!canSubmit || busy}>
+            {busy ? 'submitting…' : <>submit answer <span aria-hidden="true">→</span></>}
           </PillButton>
           {!canSubmit && (
             <p className="cp-soft mt-3 text-center text-base leading-[1.5] text-cp-graphite">

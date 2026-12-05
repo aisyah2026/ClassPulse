@@ -1,9 +1,9 @@
-// Auth context for the teacher session.
-// Part 1: in-memory only (mock token). Part 4 swaps login/logout for real
-// Java-backend calls; the token will be kept in memory, not localStorage,
-// since localStorage is not used as a permanent application database.
+// Auth context for the teacher session, backed by the Java API (Part 4).
+// The token lives in memory (services/authToken.js) — a refresh logs the
+// teacher out, and the backend invalidates tokens on restart anyway.
 
 import { createContext, useContext, useState } from 'react'
+import { setAuthToken, clearAuthToken } from './authToken'
 
 const AuthContext = createContext(null)
 
@@ -14,10 +14,13 @@ export function AuthProvider({ children }) {
   const login = (teacherData, tokenValue) => {
     setTeacher(teacherData)
     setToken(tokenValue)
+    setAuthToken(tokenValue)
   }
+
   const logout = () => {
     setTeacher(null)
     setToken(null)
+    clearAuthToken()
   }
 
   return <AuthContext.Provider value={{ teacher, token, login, logout }}>{children}</AuthContext.Provider>

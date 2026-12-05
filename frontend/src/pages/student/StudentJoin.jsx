@@ -17,6 +17,7 @@ import {
   Sparkle,
   Heart,
 } from '../../components/StudentDecor'
+import { joinSession } from '../../services/api'
 
 export default function StudentJoin() {
   const navigate = useNavigate()
@@ -36,10 +37,15 @@ export default function StudentJoin() {
     }
     setBusy(true)
     try {
-      // Part 4: backend validates the code, checks the session is open,
-      // and returns a temporary anonymous participant ID.
-      await new Promise((r) => setTimeout(r, 300))
-      navigate(`/student/${trimmed}`)
+      // Backend validates the code, checks the session is open, and returns
+      // a temporary anonymous participant ID (no student identity involved).
+      const { participantId, sessionId } = await joinSession(trimmed)
+      try {
+        sessionStorage.setItem(`cp-participant-${sessionId}`, participantId)
+      } catch { /* private mode */ }
+      navigate(`/student/${sessionId}`)
+    } catch (err) {
+      setError(err.message)
     } finally {
       setBusy(false)
     }

@@ -19,18 +19,31 @@ import {
   Icon,
   buttonClass,
 } from '../../components/TeacherUI'
-import { fetchQuestions, fetchAnalytics } from '../../services/api'
+import { fetchQuestions, fetchAnalytics, endQuestion } from '../../services/api'
 import { usePolling } from '../../services/usePolling'
+import { useAuthError } from '../../services/useAuthError'
 
 export default function LiveClassroom() {
   const { sessionId } = useParams()
+  const handleAuthError = useAuthError()
   // Stable fetchers so each usePolling keeps its 2-second interval.
   const fetchSessionQuestions = useCallback(() => fetchQuestions(sessionId), [sessionId])
   const fetchSessionStats = useCallback(() => fetchAnalytics(sessionId), [sessionId])
   const { data: questions, error: questionsError } = usePolling(fetchSessionQuestions, 2000)
   const { data: stats, error: statsError } = usePolling(fetchSessionStats, 2000)
 
-  // Surface polling failures instead of spinning forever (e.g. backend down).
+  const handleEndQuestion = async (questionId) => {
+    try {
+      await endQuestion(questionId)
+    } catch (err) {
+      console.error('End question failed:', err.message)
+    }
+  }
+
+  // 401/403 -> re-login; other failures surface as "backend down".
+  if ((questionsError && handleAuthError(questionsError)) || (statsError && !questionsError && handleAuthError(statsError))) {
+    return null
+  }
   if (questionsError || statsError) {
     return (
       <div className={CONTAINER}>
@@ -87,7 +100,7 @@ export default function LiveClassroom() {
                 </ul>
               )}
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                <Button variant="secondary">
+                <Button variant="secondary" onClick={() => handleEndQuestion(active.id)}>
                   <Icon name="stop" className="h-3.5 w-3.5" /> End question
                 </Button>
                 <span className="text-[13px] text-cap-graphite">Answer key stays private until the question ends.</span>

@@ -13,15 +13,23 @@ import {
 } from '../../components/TeacherUI'
 import { fetchSessions } from '../../services/api'
 import { useAuth } from '../../services/AuthContext'
+import { useAuthError } from '../../services/useAuthError'
+import { useNavigate } from 'react-router-dom'
 
 export default function Dashboard() {
   const { teacher } = useAuth()
+  const navigate = useNavigate()
+  const handleAuthError = useAuthError()
   const [sessions, setSessions] = useState(null)
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    fetchSessions().then(setSessions).catch((e) => setError(e.message))
-  }, [])
+    fetchSessions()
+      .then(setSessions)
+      .catch((e) => {
+        if (!handleAuthError(e)) setError(e.message)
+      })
+  }, [handleAuthError])
 
   const active = sessions?.filter((s) => s.status === 'active') ?? []
 

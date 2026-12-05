@@ -2,15 +2,21 @@
 
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../services/AuthContext'
+import { logoutTeacher } from '../services/api'
 import { BrandLink } from './TeacherUI'
 
 export default function TeacherNav({ teacher }) {
   const navigate = useNavigate()
   const { logout: clearAuth } = useAuth()
 
-  const logout = () => {
-    // Clears the in-memory teacher session. Real token invalidation happens
-    // on the Java backend in Part 4.
+  const logout = async () => {
+    // Revokes the token on the Java backend, then clears the local session.
+    try {
+      await logoutTeacher()
+    } catch {
+      // Token may already be invalid (e.g. backend restarted) — clear locally anyway.
+      clearAuth()
+    }
     clearAuth()
     navigate('/login')
   }

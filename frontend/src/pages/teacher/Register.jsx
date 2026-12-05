@@ -32,10 +32,10 @@ export default function Register() {
     setBusy(true)
     try {
       const res = await registerTeacher(form)
-      login(res.teacher, 'mock-token')
+      login(res.teacher, res.token)
       navigate('/dashboard')
-    } catch {
-      setServerError('Registration failed. Please try again.')
+    } catch (err) {
+      setServerError(err.status === 0 ? err.message : err.message)
     } finally {
       setBusy(false)
     }

@@ -3,6 +3,7 @@
 
 import { useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { createQuestion } from '../../services/api'
 import {
   CONTAINER,
   Button,
@@ -92,16 +93,17 @@ export default function QuestionCreate() {
     setFormErrors(errs)
     if (Object.keys(errs).length > 0) return
     setBusy(true)
+    setError(null)
     try {
-      // Part 4: POST this payload to the Java backend; launch/end become backend actions.
       // MCQ: answerKey = correct option letter ("A"-"D") per MultipleChoiceQuestion's contract.
       const payload =
         type === 'mcq'
-          ? { sessionId, type, text, options, answerKey: answerKeyLetter, answerKeyNote }
-          : { sessionId, type, text, answerKey, answerKeyNote, rubric }
-      void payload
-      await new Promise((r) => setTimeout(r, 300))
+          ? { sessionId, type, text, options, answerKey: answerKeyLetter, answerKeyNote, launch }
+          : { sessionId, type, text, answerKey, answerKeyNote, rubric, launch }
+      await createQuestion(payload)
       navigate(`/sessions/${sessionId}/live`)
+    } catch (err) {
+      setError(err.message)
     } finally {
       setBusy(false)
     }

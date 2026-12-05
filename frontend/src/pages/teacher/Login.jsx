@@ -22,12 +22,17 @@ export default function Login() {
     if (Object.keys(errs).length > 0) return
     setBusy(true)
     try {
-      // Part 4: real credentials are verified by the Java backend (salted hash).
       const res = await loginTeacher(form)
       login(res.teacher, res.token)
       navigate('/dashboard')
-    } catch {
-      setServerError('Invalid email or password.')
+    } catch (err) {
+      setServerError(
+        err.status === 0
+          ? err.message
+          : err.status === 401
+            ? 'Invalid email or password.'
+            : err.message
+      )
     } finally {
       setBusy(false)
     }

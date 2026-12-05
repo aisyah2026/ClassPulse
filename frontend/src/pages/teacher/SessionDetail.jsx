@@ -1,8 +1,8 @@
 // Previous session detail: saved record of a past session with per-question
-// results and stored analytics.
+// results and the saved answer distribution of the most recent question.
 
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   CONTAINER,
   Card,
@@ -10,6 +10,7 @@ import {
   PageHeader,
   StatusBadge,
   Spinner,
+  EmptyState,
   MetricCard,
   QuestionRow,
   Icon,
@@ -17,20 +18,64 @@ import {
   CHART,
 } from '../../components/TeacherUI'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
-import { fetchSession, fetchQuestions, fetchAnalytics } from '../../services/api'
+import { fetchSession, fetchQuestions, fetchAnalytics, fetchQuestionAnalytics } from '../../services/api'
+import { ApiError } from '../../services/api'
+import { useAuth } from '../../services/AuthContext'
 
 export default function SessionDetail() {
   const { sessionId } = useParams()
+  const navigate = useNavigate()
+  const { logout } = useAuth()
   const [session, setSession] = useState(null)
   const [questions, setQuestions] = useState(null)
   const [analytics, setAnalytics] = useState(null)
+  const [questionAnalytics, setQuestionAnalytics] = useState(null)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
-    fetchSession(sessionId).then(setSession)
-    fetchQuestions(sessionId).then(setQuestions)
-    fetchAnalytics(sessionId).then(setAnalytics)
-  }, [sessionId])
+    let cancelled = false
+    // Promise.all-ish with individual catches: a 401 (token expired after a
+    // backend restart or page refresh) redirects to login; other failures
+    // surface a message instead of an infinite spinner.
+    let fetchedAnalytics = null
+    Promise.all([
+      fetchSession(sessionId).catch((e) => { throw e }),
+      fetchQuestions(sessionId),
+      fetchAnalytics(sessionId),
+    ])
+      .then(async ([s, q, a]) => {
+        if (cancelled) return
+        setSession(s)
+        setQuestions(q)
+        setAnalytics(a)
+        // Historical per-question distribution: use the most recent ended question.
+        const ended = [...q].reverse().find((x) => x.status === 'ended')
+        if (ended) {
+          try {
+            fetchedAnalytics = await fetchQuestionAnalytics(ended.id)
+            if (!cancelled) setQuestionAnalytics(fetchedAnalytics)
+          } catch { /* keep session-level fallback */ }
+        }
+      })
+      .catch((e) => {
+        if (cancelled) return
+        if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+          logout()
+          navigate('/login', { replace: true })
+          return
+        }
+        setError(e.message)
+      })
+    return () => { cancelled = true }
+  }, [sessionId, logout, navigate])
 
+  if (error) {
+    return (
+      <div className={CONTAINER}>
+        <EmptyState title="Could not load this session" description={error} />
+      </div>
+    )
+  }
   if (!session || !questions || !analytics) return <Spinner />
 
   return (
@@ -83,12 +128,12 @@ export default function SessionDetail() {
         </Card>
 
         <Card className="mt-4 max-w-[760px]">
-          <CardTitle icon="chart" tone="butter">
+          <CardTitle icon="chart" tone="butter" sub={`Most recent ended question: ${questionAnalytics?.questionText ?? '—'}`}>
             Saved answer distribution
           </CardTitle>
           <div className="mt-6 h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={analytics.answerDistribution} margin={{ top: 24, right: 8, left: -12, bottom: 0 }}>
+              <BarChart data={questionAnalytics?.answerDistribution ?? analytics.answerDistribution} margin={{ top: 24, right: 8, left: -12, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke={CHART.grid} />
                 <XAxis dataKey="option" tick={CHART.xTick} axisLine={{ stroke: CHART.axis }} tickLine={false} />
                 <YAxis allowDecimals={false} tick={CHART.tick} axisLine={false} tickLine={false} />

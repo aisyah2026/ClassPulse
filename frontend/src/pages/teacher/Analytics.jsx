@@ -19,16 +19,19 @@ import {
 } from '../../components/TeacherUI'
 import { fetchAnalytics } from '../../services/api'
 import { usePolling } from '../../services/usePolling'
+import { useAuthError } from '../../services/useAuthError'
 
 const CONFIDENCE_COLORS = ['#1a1a1d', '#a7a2a1', '#945424', '#fde68a']
 
 export default function Analytics() {
   const { sessionId } = useParams()
+  const handleAuthError = useAuthError()
   // Stable fetcher so usePolling keeps its 2-second interval.
   const fetchSessionAnalytics = useCallback(() => fetchAnalytics(sessionId), [sessionId])
   const { data, error } = usePolling(fetchSessionAnalytics, 2000)
 
-  // Surface polling failures instead of spinning forever (e.g. backend down).
+  // 401/403 -> re-login; other failures surface as "backend down".
+  if (error && handleAuthError(error)) return null
   if (error) {
     return (
       <div className={CONTAINER}>

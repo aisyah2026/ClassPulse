@@ -7,19 +7,23 @@ export default function CreateSession() {
   const navigate = useNavigate()
   const [form, setForm] = useState({ title: '', course: '' })
   const [errors, setErrors] = useState({})
+  const [serverError, setServerError] = useState(null)
   const [busy, setBusy] = useState(false)
 
   const submit = async (e) => {
     e.preventDefault()
+    setServerError(null)
     const errs = {}
     if (!form.title.trim()) errs.title = 'Session title is required.'
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
     setBusy(true)
     try {
-      // Part 4: backend generates the unique session ID + join code.
+      // Backend generates the unique session ID + join code.
       const session = await createSession(form)
       navigate(`/sessions/${session.id}`)
+    } catch (err) {
+      setServerError(err.message)
     } finally {
       setBusy(false)
     }
@@ -44,6 +48,11 @@ export default function CreateSession() {
               onChange={(e) => setForm({ ...form, course: e.target.value })}
               placeholder="FOP WIX1002"
             />
+            {serverError && (
+              <Notice kind="warm" role="alert">
+                {serverError}
+              </Notice>
+            )}
             <Notice kind="info">
               A unique session ID and a short join code will be generated automatically when you create the session.
             </Notice>
