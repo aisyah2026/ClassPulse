@@ -61,6 +61,7 @@ public class ClassPulseApiServer {
     private final ParticipantManager participantManager = new ParticipantManager();
     private final QuestionManager questionManager = new QuestionManager();
     private final ResponseManager responseManager = new ResponseManager();
+    private final service.AIAnalysisService aiService = new service.AIAnalysisService();
 
     // serializeNulls(): without it Gson OMITS map entries whose value is null,
     // so {"question": null} would vanish from responses and the frontend could
@@ -182,9 +183,10 @@ public class ClassPulseApiServer {
                 if (id != null && "end".equals(action) && "POST".equals(method)) { handleEndQuestion(exchange, id); return; }
                 if (id != null && "analytics".equals(action) && "GET".equals(method)) { handleQuestionAnalytics(exchange, id); return; }
                 if (id != null && "responses".equals(action) && "GET".equals(method)) { handleQuestionResponses(exchange, id); return; }
+                if (id != null && "ai-analysis".equals(action) && "POST".equals(method)) { handleAiAnalysis(exchange, id); return; }
             }
 
-            if ("responses".equals(seg[2]) && "POST".equals(method)) { handleSubmitResponse(exchange); return; }
+            if (seg.length >= 3 && "responses".equals(seg[2]) && "POST".equals(method)) { handleSubmitResponse(exchange); return; }
 
             sendError(exchange, 404, "Endpoint not found.");
         } catch (Exception e) {
@@ -243,11 +245,11 @@ public class ClassPulseApiServer {
     private void handleCreateSession(HttpExchange exchange) throws IOException {
         String teacherId = authenticate(exchange);
         if (teacherId == null) { sendError(exchange, 401, "Authentication required."); return; }
-        Map<String, String> payload = safeParseMap(body(exchange));
+        Map<String, Object> payload = safeParseMap(body(exchange));
         if (payload == null) { sendError(exchange, 400, "Request body must be JSON with a session title."); return; }
         try {
             ClassroomSession session = sessionManager.createSession(
-                    teacherId, payload.get("title"), payload.get("course"), System.currentTimeMillis());
+                    teacherId, text(payload, "title"), text(payload, "course"), System.currentTimeMillis());
             persistAll();
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("session", sessionView(session, 0, 0, 0));
@@ -336,8 +338,8 @@ public class ClassPulseApiServer {
     // ---------------- student join ----------------
 
     private void handleJoin(HttpExchange exchange, String joinCode) throws IOException {
-        Map<String, String> payload = safeParseMap(body(exchange));
-        String participationToken = payload == null ? null : payload.get("participationToken");
+        Map<String, Object> payload = safeParseMap(body(exchange));
+        String participationToken = payload == null ? null : text(payload, "participationToken");
         try {
             ClassroomSession session = sessionManager.findByJoinCode(joinCode);
             Participant participant = participantManager.join(session, participationToken, System.currentTimeMillis());
@@ -360,9 +362,9 @@ public class ClassPulseApiServer {
         if (teacherId == null) { sendError(exchange, 401, "Authentication required."); return; }
         Map<String, Object> payload = safeParseMap(body(exchange));
         if (payload == null) { sendError(exchange, 400, "Request body must be JSON question data."); return; }
-        String sessionId = str(payload.get("sessionId"));
-        String type = str(payload.get("type"));
-        String text = str(payload.get("text"));
+        String sessionId = text(payload, "sessionId");
+        String type = text(payload, "type");
+        String questionText = text(payload, "text");
         Object optionsObj = payload.get("options");
         String[] options = null;
         if (optionsObj instanceof List) {
@@ -370,9 +372,9 @@ public class ClassPulseApiServer {
             options = new String[list.size()];
             for (int i = 0; i < list.size(); i++) options[i] = String.valueOf(list.get(i));
         }
-        String answerKey = str(payload.get("answerKey"));
-        String answerKeyNote = str(payload.get("answerKeyNote"));
-        String rubric = str(payload.get("rubric"));
+        String answerKey = text(payload, "answerKey");
+        String answerKeyNote = text(payload, "answerKeyNote");
+        String rubric = text(payload, "rubric");
         boolean launch = Boolean.TRUE.equals(payload.get("launch"));
 
         try {
@@ -383,7 +385,7 @@ public class ClassPulseApiServer {
             } else if (rubric == null || rubric.isBlank()) {
                 rubric = answerKeyNote;
             }
-            Question question = questionManager.createQuestion(sessionId, type, text, options, answerKey, rubric);
+            Question question = questionManager.createQuestion(sessionId, type, questionText, options, answerKey, rubric);
             if (launch) questionManager.launchQuestion(question.getQuestionId());
             persistAll();
             Map<String, Object> data = new LinkedHashMap<>();
@@ -465,13 +467,13 @@ public class ClassPulseApiServer {
     // ---------------- responses (student) ----------------
 
     private void handleSubmitResponse(HttpExchange exchange) throws IOException {
-        Map<String, String> payload = safeParseMap(body(exchange));
+        Map<String, Object> payload = safeParseMap(body(exchange));
         if (payload == null) { sendError(exchange, 400, "Request body must be JSON with sessionId, participantId, questionId, answer and confidence."); return; }
-        String sessionId = payload.get("sessionId");
-        String participantId = payload.get("participantId");
-        String questionId = payload.get("questionId");
-        String answer = payload.get("answer");
-        String confidence = payload.get("confidence");
+        String sessionId = text(payload, "sessionId");
+        String participantId = text(payload, "participantId");
+        String questionId = text(payload, "questionId");
+        String answer = text(payload, "answer");
+        String confidence = text(payload, "confidence");
         try {
             Participant participant = participantManager.findById(participantId);
             if (participant == null || !participant.getSessionId().equals(sessionId)) {
@@ -630,9 +632,41 @@ public class ClassPulseApiServer {
         }
     }
 
-    /** Anonymised response list for one question. Owner-only. */
-    private void handleQuestionResponses(HttpExchange exchange, String questionId) throws IOException {
+    /**
+     * Runs AI analysis for one ended question (owner-only). All failure modes
+     * (disabled AI, provider errors, malformed output) return JSON errors with
+     * 4xx/5xx codes and never touch stored classroom data.
+     */
+    private void handleAiAnalysis(HttpExchange exchange, String questionId) throws IOException {
         String teacherId = authenticate(exchange);
+        if (teacherId == null) { sendError(exchange, 401, "Authentication required."); return; }
+        try {
+            Question question = questionManager.findById(questionId);
+            sessionManager.requireOwnership(question.getSessionId(), teacherId);
+            StudentResponse[] responses = responseManager.listByQuestion(questionId);
+            try {
+                service.AIAnalysisResult result = aiService.analyse(question, responses);
+                Map<String, Object> data = new LinkedHashMap<>();
+                data.put("isMock", result.isMock());
+                data.put("source", result.getSource());
+                data.put("summary", result.getSummary());
+                data.put("misconceptions", result.getMisconceptions());
+                data.put("recommendations", result.getRecommendations());
+                data.put("followUpQuestion", result.getFollowUpQuestion());
+                sendOk(exchange, data);
+            } catch (service.AIAnalysisService.AIServiceException e) {
+                // 503 = AI side unavailable; classroom data unaffected.
+                sendError(exchange, 503, e.getMessage());
+            }
+        } catch (exceptions.InvalidQuestionException e) {
+            sendError(exchange, 404, e.getMessage());
+        } catch (exceptions.InvalidSessionException e) {
+            sendError(exchange, ownershipOrNotFound(e), e.getMessage());
+        }
+    }
+
+    /** Anonymised response list for one question. Owner-only. */
+    private void handleQuestionResponses(HttpExchange exchange, String questionId) throws IOException {        String teacherId = authenticate(exchange);
         if (teacherId == null) { sendError(exchange, 401, "Authentication required."); return; }
         try {
             Question question = questionManager.findById(questionId);
@@ -804,6 +838,18 @@ public class ClassPulseApiServer {
 
     private String str(Object value) {
         return value == null ? null : String.valueOf(value);
+    }
+
+    /**
+     * Type-safe field reader: returns the value only when it is a JSON
+     * string (Gson parses numbers as Double, booleans as Boolean — reading
+     * those through Map<String,String> would throw ClassCastException and
+     * surface as a 500). Non-string values return null so existing
+     * validation rejects them with a clean 400.
+     */
+    private String text(Map<String, ?> payload, String field) {
+        Object value = payload.get(field);
+        return value instanceof String ? (String) value : null;
     }
 
     private String body(HttpExchange exchange) throws IOException {
