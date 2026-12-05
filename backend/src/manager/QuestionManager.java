@@ -19,6 +19,7 @@ public class QuestionManager {
 
     private final Question[] questions = new Question[MAX_QUESTIONS];
     private int questionCount = 0;
+    private long idSequence = 0;
 
     public synchronized Question createQuestion(String sessionId, String type, String text,
                                                 String[] options, String answerKey, String rubric)
@@ -29,7 +30,8 @@ public class QuestionManager {
         if (questionCount >= MAX_QUESTIONS) {
             throw new InvalidQuestionException("Question storage is full.");
         }
-        String id = "q-" + String.format("%05d", questionCount + 1);
+        // Sequential from a monotonic sequence so restored IDs are never reused.
+        String id = "q-" + String.format("%05d", ++idSequence);
         Question question;
         if ("mcq".equals(type)) {
             question = new MultipleChoiceQuestion(id, sessionId, text, options, answerKey);
@@ -89,4 +91,30 @@ public class QuestionManager {
     }
 
     public synchronized int getQuestionCount() { return questionCount; }
+
+    // ---------------- persistence support (Part 3) ----------------
+
+    /** Restores one question during startup loading; false on duplicate id. */
+    public synchronized boolean restoreQuestion(Question question) {
+        for (int i = 0; i < questionCount; i++) {
+            if (questions[i].getQuestionId().equals(question.getQuestionId())) return false;
+        }
+        if (questionCount >= MAX_QUESTIONS) return false;
+        questions[questionCount++] = question;
+        // Keep the id sequence ahead of restored ids (format: q-NNNNN).
+        try {
+            long numeric = Long.parseLong(question.getQuestionId().substring(2));
+            if (numeric > idSequence) idSequence = numeric;
+        } catch (NumberFormatException ignored) {
+            // non-standard id — sequence stays unchanged
+        }
+        return true;
+    }
+
+    /** Snapshot of stored questions for saving. */
+    public synchronized Question[] getAll() {
+        Question[] copy = new Question[questionCount];
+        for (int i = 0; i < questionCount; i++) copy[i] = questions[i];
+        return copy;
+    }
 }

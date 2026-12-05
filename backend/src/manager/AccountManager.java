@@ -21,6 +21,7 @@ public class AccountManager {
 
     private final TeacherAccount[] accounts = new TeacherAccount[MAX_ACCOUNTS];
     private int accountCount = 0;
+    private long idSequence = 0;
 
     private final String[] tokens = new String[MAX_TOKENS];
     private final String[] tokenTeacherIds = new String[MAX_TOKENS];
@@ -72,8 +73,9 @@ public class AccountManager {
 
         String salt = generateSalt();
         String hash = hashPassword(request.getPassword(), salt);
+        // Monotonic sequence so restored ids are never reused.
         TeacherAccount account = new TeacherAccount(
-                "tch-" + String.format("%04d", accountCount + 1),
+                "tch-" + String.format("%04d", ++idSequence),
                 request.getFullName().trim(), email, hash, salt);
         accounts[accountCount++] = account;
         return account;
@@ -158,4 +160,33 @@ public class AccountManager {
 
     public synchronized int getAccountCount() { return accountCount; }
     public synchronized int getTokenCount() { return tokenCount; }
+
+    // ---------------- persistence support (Part 3) ----------------
+
+    /**
+     * Restores one account during startup loading. Returns false when the id
+     * already exists (duplicate detection), leaving the counter unchanged.
+     */
+    public synchronized boolean restoreAccount(TeacherAccount account) {
+        for (int i = 0; i < accountCount; i++) {
+            if (accounts[i].getTeacherId().equals(account.getTeacherId())) return false;
+        }
+        if (accountCount >= MAX_ACCOUNTS) return false;
+        accounts[accountCount++] = account;
+        // Keep the id sequence ahead of restored ids (format: tch-NNNN).
+        try {
+            long numeric = Long.parseLong(account.getTeacherId().substring(4));
+            if (numeric > idSequence) idSequence = numeric;
+        } catch (NumberFormatException ignored) {
+            // non-standard id — sequence stays unchanged
+        }
+        return true;
+    }
+
+    /** Snapshot of stored accounts for saving (plain array, no Collections storage). */
+    public synchronized TeacherAccount[] getAll() {
+        TeacherAccount[] copy = new TeacherAccount[accountCount];
+        for (int i = 0; i < accountCount; i++) copy[i] = accounts[i];
+        return copy;
+    }
 }

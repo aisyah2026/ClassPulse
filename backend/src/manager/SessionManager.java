@@ -90,13 +90,12 @@ public class SessionManager {
 
     private String generateUniqueJoinCode() {
         while (true) {
-            String candidate = new String(randomBytes(9), java.nio.charset.StandardCharsets.US_ASCII);
             StringBuilder sb = new StringBuilder();
             byte[] bytes = randomBytes(6);
             for (int i = 0; i < bytes.length; i++) {
                 sb.append(CODE_ALPHABET.charAt(Math.floorMod(bytes[i], CODE_ALPHABET.length())));
             }
-            candidate = sb.toString();
+            String candidate = sb.toString();
             boolean unique = true;
             for (int i = 0; i < sessionCount; i++) {
                 if (sessions[i].getJoinCode().equals(candidate)) { unique = false; break; }
@@ -112,4 +111,24 @@ public class SessionManager {
     }
 
     public synchronized int getSessionCount() { return sessionCount; }
+
+    // ---------------- persistence support (Part 3) ----------------
+
+    /** Restores one session during startup loading; false on duplicate id or join code. */
+    public synchronized boolean restoreSession(ClassroomSession session) {
+        for (int i = 0; i < sessionCount; i++) {
+            if (sessions[i].getSessionId().equals(session.getSessionId())) return false;
+            if (sessions[i].getJoinCode().equals(session.getJoinCode())) return false;
+        }
+        if (sessionCount >= MAX_SESSIONS) return false;
+        sessions[sessionCount++] = session;
+        return true;
+    }
+
+    /** Snapshot of stored sessions for saving. */
+    public synchronized ClassroomSession[] getAll() {
+        ClassroomSession[] copy = new ClassroomSession[sessionCount];
+        for (int i = 0; i < sessionCount; i++) copy[i] = sessions[i];
+        return copy;
+    }
 }

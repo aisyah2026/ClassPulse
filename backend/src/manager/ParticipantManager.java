@@ -93,4 +93,23 @@ public class ParticipantManager {
     }
 
     public synchronized int getParticipantCount() { return participantCount; }
+
+    // ---------------- persistence support (Part 3) ----------------
+
+    /** Restores one participant during startup loading; false on duplicate id. */
+    public synchronized boolean restoreParticipant(Participant participant) {
+        for (int i = 0; i < participantCount; i++) {
+            if (participants[i].getParticipantId().equals(participant.getParticipantId())) return false;
+        }
+        if (participantCount >= MAX_PARTICIPANTS) return false;
+        participants[participantCount++] = participant;
+        return true;
+    }
+
+    /** Snapshot of stored participants for saving. */
+    public synchronized Participant[] getAll() {
+        Participant[] copy = new Participant[participantCount];
+        for (int i = 0; i < participantCount; i++) copy[i] = participants[i];
+        return copy;
+    }
 }

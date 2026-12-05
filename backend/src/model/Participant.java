@@ -1,6 +1,6 @@
 package model;
 
-import java.util.Random;
+import java.security.SecureRandom;
 
 /**
  * A temporary anonymous participant. No name or account is stored;
@@ -8,7 +8,9 @@ import java.util.Random;
  */
 public class Participant {
     private static final String ALPHABET = "abcdef0123456789";
-    private static final Random RANDOM = new Random();
+    // SecureRandom: participant IDs are the duplicate-submission dedup key,
+    // so they must not be predictable.
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final String participantId;
     private final String sessionId;

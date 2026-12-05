@@ -209,7 +209,7 @@ public class BackendTests {
         // Response evaluation records the polymorphic result
         ClassroomSession dummy = null;
         qm.launchQuestion(mcq.getQuestionId());
-        StudentResponse r = rm.submit(mcq, "ses-x", "p-aaa", "A", "Very confident", 5L);
+        StudentResponse r = rm.submit(mcq, "ses-x", "active", "p-aaa", "A", "Very confident", 5L);
         check("response stores polymorphic evaluation", Question.RESULT_CORRECT.equals(r.getPreliminaryResult()));
     }
 
@@ -236,37 +236,44 @@ public class BackendTests {
         String[] options = {"w", "x", "y", "z"};
         Question q = qm.createQuestion(s2.getSessionId(), "mcq", "Q?", options, "A", null);
         boolean beforeLaunch = false;
-        try { rm.submit(q, s2.getSessionId(), "p-1", "A", "Very confident", 1L); }
+        try { rm.submit(q, s2.getSessionId(), "active", "p-1", "A", "Very confident", 1L); }
         catch (SessionClosedException e) { beforeLaunch = true; }
         check("pending question rejects submissions", beforeLaunch);
 
         qm.launchQuestion(q.getQuestionId());
-        rm.submit(q, s2.getSessionId(), "p-1", "A", "Very confident", 2L);
+        rm.submit(q, s2.getSessionId(), "active", "p-1", "A", "Very confident", 2L);
         boolean duplicate = false;
-        try { rm.submit(q, s2.getSessionId(), "p-1", "B", "Very confident", 3L); }
+        try { rm.submit(q, s2.getSessionId(), "active", "p-1", "B", "Very confident", 3L); }
         catch (DuplicateResponseException e) { duplicate = true; }
         check("duplicate submission rejected", duplicate);
 
         boolean noConfidence = false;
-        try { rm.submit(q, s2.getSessionId(), "p-2", "B", "Kind of sure", 4L); }
+        try { rm.submit(q, s2.getSessionId(), "active", "p-2", "B", "Kind of sure", 4L); }
         catch (InvalidResponseException e) { noConfidence = true; }
         check("invalid confidence rejected", noConfidence);
 
         boolean emptyAnswer = false;
-        try { rm.submit(q, s2.getSessionId(), "p-2", "  ", "Not sure", 5L); }
+        try { rm.submit(q, s2.getSessionId(), "active", "p-2", "  ", "Not sure", 5L); }
         catch (InvalidResponseException e) { emptyAnswer = true; }
         check("empty answer rejected", emptyAnswer);
 
         boolean wrongSession = false;
-        try { rm.submit(q, "ses-other", "p-3", "B", "Not sure", 6L); }
+        try { rm.submit(q, "ses-other", "active", "p-3", "B", "Not sure", 6L); }
         catch (InvalidQuestionException e) { wrongSession = true; }
         check("question/session mismatch rejected", wrongSession);
 
         qm.endQuestion(q.getQuestionId());
         boolean ended = false;
-        try { rm.submit(q, s2.getSessionId(), "p-9", "B", "Not sure", 7L); }
+        try { rm.submit(q, s2.getSessionId(), "active", "p-9", "B", "Not sure", 7L); }
         catch (SessionClosedException e) { ended = true; }
         check("ended question rejects submissions", ended);
+
+        // ended session rejects submissions even while its question is active again
+        qm.launchQuestion(q.getQuestionId());
+        boolean endedSession = false;
+        try { rm.submit(q, s2.getSessionId(), "ended", "p-9", "B", "Not sure", 8L); }
+        catch (SessionClosedException e) { endedSession = true; }
+        check("ended session rejects submissions", endedSession);
     }
 
     // 8. Array capacity checks
@@ -298,9 +305,9 @@ public class BackendTests {
         String[] options = {"w", "x", "y", "z"};
         Question q = qm.createQuestion("ses-a", "mcq", "Q?", options, "A", null);
         qm.launchQuestion(q.getQuestionId());
-        rm.submit(q, "ses-a", "p-1", "A", "Very confident", 1L);
-        rm.submit(q, "ses-a", "p-2", "C", "Just guessing", 2L);
-        rm.submit(q, "ses-a", "p-3", "A", "Somewhat confident", 3L);
+        rm.submit(q, "ses-a", "active", "p-1", "A", "Very confident", 1L);
+        rm.submit(q, "ses-a", "active", "p-2", "C", "Just guessing", 2L);
+        rm.submit(q, "ses-a", "active", "p-3", "A", "Somewhat confident", 3L);
 
         int[] answers = AnalyticsManager.computeAnswerDistribution(q, rm.listByQuestion(q.getQuestionId()));
         check("answer distribution correct", answers[0] == 2 && answers[1] == 0 && answers[2] == 1 && answers[3] == 0);

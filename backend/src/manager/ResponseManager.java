@@ -28,13 +28,18 @@ public class ResponseManager {
     /**
      * Validates and stores a response. Evaluates it polymorphically through
      * the Question reference (MCQ vs short-answer behaviour selected at runtime).
+     * sessionStatus is passed in by the caller so an ended session rejects
+     * submissions even while one of its questions is still marked active.
      */
-    public synchronized StudentResponse submit(Question question, String sessionId,
+    public synchronized StudentResponse submit(Question question, String sessionId, String sessionStatus,
                                                String participantId, String answerText,
                                                String confidence, long now)
             throws InvalidResponseException, DuplicateResponseException,
                    InvalidQuestionException, SessionClosedException {
         if (question == null) throw new InvalidQuestionException("Question is required.");
+        if (sessionStatus != null && !"active".equals(sessionStatus)) {
+            throw new SessionClosedException("This session has ended and no longer accepts responses.");
+        }
         if (!question.acceptsSubmissions()) {
             throw new SessionClosedException("This question has ended and no longer accepts responses.");
         }
@@ -99,4 +104,36 @@ public class ResponseManager {
     }
 
     public synchronized int getResponseCount() { return responseCount; }
+
+    // ---------------- persistence support (Part 3) ----------------
+
+    /** Restores one response during startup loading; false on duplicate id. */
+    public synchronized boolean restoreResponse(StudentResponse response) {
+        for (int i = 0; i < responseCount; i++) {
+            if (responses[i].getResponseId().equals(response.getResponseId())) return false;
+        }
+        if (responseCount >= MAX_RESPONSES) return false;
+        responses[responseCount++] = response;
+        // Keep the id sequence ahead of restored ids (format: rsp-NNNNNN).
+        try {
+            long numeric = Long.parseLong(response.getResponseId().substring(4));
+            if (numeric > idSequence) idSequence = numeric;
+        } catch (NumberFormatException ignored) {
+            // non-standard id — sequence stays unchanged
+        }
+        return true;
+    }
+
+    /** Advances the id sequence past restored ids so new ids never collide. */
+    public synchronized void ensureIdSequence(long lastId) {
+        if (lastId > idSequence) idSequence = lastId;
+    }
+
+
+    /** Snapshot of stored responses for saving. */
+    public synchronized StudentResponse[] getAll() {
+        StudentResponse[] copy = new StudentResponse[responseCount];
+        for (int i = 0; i < responseCount; i++) copy[i] = responses[i];
+        return copy;
+    }
 }

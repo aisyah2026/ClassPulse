@@ -16,6 +16,7 @@ import model.Question;
 import model.TeacherAccount;
 import model.TeacherLogin;
 import exceptions.InvalidSessionException;
+import service.FileManager;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -40,6 +41,11 @@ public class ClassPulseServer {
 
     private final Gson gson = new GsonBuilder().create();
 
+    // Text-file persistence (Part 3). Data directory overridable via env var
+    // CLASSPULSE_DATA_DIR; defaults to backend/data next to the project root.
+    private final FileManager fileManager =
+            new FileManager(System.getenv().getOrDefault("CLASSPULSE_DATA_DIR", "data"));
+
     public static void main(String[] args) throws IOException {
         int port = PORT;
         if (args.length > 0) {
@@ -49,6 +55,7 @@ public class ClassPulseServer {
     }
 
     public void start(int port) throws IOException {
+        loadFromDisk();
         HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
         server.createContext("/api/register", this::handleRegister);
         server.createContext("/api/login", this::handleLogin);
@@ -60,14 +67,62 @@ public class ClassPulseServer {
         System.out.println("ClassPulse backend listening on http://0.0.0.0:" + port);
     }
 
+    /**
+     * Loads all persisted records. Relationships are validated (orphans
+     * reported and skipped); malformed records never crash startup.
+     * Authentication tokens are intentionally NOT persisted — teachers
+     * simply log in again after a restart.
+     */
+    private void loadFromDisk() {
+        try {
+            fileManager.ensureFiles();
+            fileManager.loadAccounts(accountManager);
+            fileManager.loadSessions(sessionManager);
+            fileManager.loadParticipants(participantManager, sessionManager);
+            fileManager.loadQuestions(questionManager, sessionManager);
+            fileManager.loadResponses(responseManager, questionManager, sessionManager);
+            for (String warning : fileManager.getLoadWarnings()) {
+                System.out.println("[FileManager] " + warning);
+            }
+            System.out.println("[FileManager] loaded " + accountManager.getAccountCount() + " accounts, "
+                    + sessionManager.getSessionCount() + " sessions, "
+                    + participantManager.getParticipantCount() + " participants, "
+                    + questionManager.getQuestionCount() + " questions, "
+                    + responseManager.getResponseCount() + " responses");
+        } catch (IOException e) {
+            System.err.println("[FileManager] FATAL: could not read data directory: " + e.getMessage());
+            System.err.println("[FileManager] starting with empty in-memory state; saves will retry.");
+        }
+    }
+
+    /** Best-effort synchronous save of every store after a mutating request. */
+    private void persistAll() {
+        try {
+            fileManager.saveAccounts(accountManager);
+            fileManager.saveSessions(sessionManager);
+            fileManager.saveParticipants(participantManager);
+            fileManager.saveQuestions(questionManager);
+            fileManager.saveResponses(responseManager);
+        } catch (IOException e) {
+            System.err.println("[FileManager] save failed: " + e.getMessage());
+        }
+    }
+
     // ---------------- handlers ----------------
 
     private void handleRegister(HttpExchange exchange) throws IOException {
         if (!"POST".equals(exchange.getRequestMethod())) { sendMethodNotAllowed(exchange); return; }
-        TeacherLogin login = gson.fromJson(body(exchange), TeacherLogin.class);
+        TeacherLogin login;
+        try {
+            login = gson.fromJson(body(exchange), TeacherLogin.class);
+        } catch (RuntimeException e) {
+            sendJson(exchange, 400, error("Request body must be valid JSON."));
+            return;
+        }
         try {
             TeacherAccount account = accountManager.register(login);
             String token = accountManager.issueToken(account.getTeacherId());
+            persistAll();
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("token", token);
             data.put("teacher", teacherView(account));
@@ -79,7 +134,13 @@ public class ClassPulseServer {
 
     private void handleLogin(HttpExchange exchange) throws IOException {
         if (!"POST".equals(exchange.getRequestMethod())) { sendMethodNotAllowed(exchange); return; }
-        TeacherLogin login = gson.fromJson(body(exchange), TeacherLogin.class);
+        TeacherLogin login;
+        try {
+            login = gson.fromJson(body(exchange), TeacherLogin.class);
+        } catch (RuntimeException e) {
+            sendJson(exchange, 400, error("Request body must be valid JSON."));
+            return;
+        }
         TeacherAccount account = accountManager.login(login);
         if (account == null) {
             sendJson(exchange, 401, error("Invalid email or password."));
@@ -105,9 +166,24 @@ public class ClassPulseServer {
         String path = exchange.getRequestURI().getPath();
         try {
             if ("POST".equals(exchange.getRequestMethod()) && "/api/sessions".equals(path)) {
-                Map<String, String> payload = gson.fromJson(body(exchange), Map.class);
+                Map<String, String> payload;
+                try {
+                    payload = gson.fromJson(body(exchange), Map.class);
+                } catch (RuntimeException e) {
+                    sendJson(exchange, 400, error("Request body must be valid JSON."));
+                    return;
+                }
+                Object titleObj = payload == null ? null : payload.get("title");
+                if (!(titleObj instanceof String) || ((String) titleObj).isBlank()) {
+                    sendJson(exchange, 400, error("A session title is required."));
+                    return;
+                }
+                String title = (String) titleObj;
+                Object courseObj = payload.get("course");
+                String course = courseObj instanceof String ? (String) courseObj : "";
                 ClassroomSession session = sessionManager.createSession(
-                        teacherId, payload.get("title"), payload.get("course"), System.currentTimeMillis());
+                        teacherId, title, course, System.currentTimeMillis());
+                persistAll();
                 sendJson(exchange, 200, ok(sessionMap(session)));
             } else if ("GET".equals(exchange.getRequestMethod()) && "/api/sessions".equals(path)) {
                 ClassroomSession[] list = sessionManager.listByTeacher(teacherId);
