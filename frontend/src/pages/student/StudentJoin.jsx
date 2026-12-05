@@ -3,7 +3,7 @@
 
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Button, Card, Input } from '../../components/ui'
+import { StudentShell, StudyCard, PillButton, Motto, FlashcardStack } from '../../components/StudentShell'
 
 export default function StudentJoin() {
   const navigate = useNavigate()
@@ -32,29 +32,50 @@ export default function StudentJoin() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-8">
-      <Card className="w-full max-w-sm text-center">
-        <img src="/pulse.svg" alt="ClassPulse logo" className="mx-auto h-12 w-12" />
-        <h1 className="mt-3 text-xl font-bold">Join your classroom</h1>
-        <p className="mt-1 text-sm text-slate-500">No account needed — your answers stay anonymous.</p>
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <Input
-            label="Session join code"
+    <StudentShell>
+      <div className="text-center">
+        <FlashcardStack />
+        <h1 className="mt-6 text-[32px] font-semibold leading-[41px] text-ink">Join your classroom</h1>
+        <p className="mt-2 text-base leading-6 text-slate-veil">No account needed — your answers stay anonymous.</p>
+      </div>
+
+      <StudyCard className="mt-8">
+        <form onSubmit={submit} noValidate>
+          <label htmlFor="join-code" className="block text-sm font-semibold leading-5 text-ink">
+            Session join code
+          </label>
+          <input
+            id="join-code"
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="e.g. K7QP2M"
-            className="text-center font-mono text-lg tracking-widest"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={12}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'join-error' : undefined}
+            className={`mt-2 w-full rounded-[4px] border bg-white px-4 py-3 text-center font-mono text-xl font-semibold tracking-[0.25em] text-ink outline-none transition-colors placeholder:text-base placeholder:font-normal placeholder:tracking-[0.1em] placeholder:text-fog-mist focus:border-iris focus:ring-1 focus:ring-iris ${
+              error ? 'border-[#c4314b]' : 'border-mist-border'
+            }`}
           />
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          <Button type="submit" className="w-full" disabled={busy}>
+          {error && (
+            <p id="join-error" role="alert" className="mt-2 text-sm leading-5 text-[#c4314b]">
+              {error}
+            </p>
+          )}
+          <PillButton type="submit" className="mt-6" disabled={busy}>
             {busy ? 'Joining…' : 'Join session'}
-          </Button>
+          </PillButton>
         </form>
-        <p className="mt-4 text-xs text-slate-400">ClassPulse — Making Every Voice Count</p>
-        <p className="mt-1 text-xs">
-          <Link to="/login" className="text-slate-400 hover:underline">Teacher? Log in here</Link>
-        </p>
-      </Card>
-    </div>
+      </StudyCard>
+
+      <div className="mt-8 text-center">
+        <Link to="/login" className="text-base text-iris hover:underline">
+          Teacher? Log in here
+        </Link>
+        <Motto className="mt-4" />
+      </div>
+    </StudentShell>
   )
 }
