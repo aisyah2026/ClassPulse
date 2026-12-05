@@ -118,9 +118,9 @@ export function LogoMark({ className = 'h-7 w-7' }) {
   )
 }
 
-export function BrandLink({ className = '' }) {
+export function BrandLink({ to = '/dashboard', className = '' }) {
   return (
-    <Link to="/dashboard" className={`inline-flex items-center gap-2.5 rounded-[6px] ${FOCUS} ${className}`}>
+    <Link to={to} className={`inline-flex items-center gap-2.5 rounded-[6px] ${FOCUS} ${className}`}>
       <LogoMark />
       <span className="text-lg font-bold tracking-[-0.45px] text-cap-ink">ClassPulse</span>
     </Link>
