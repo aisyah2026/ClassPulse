@@ -19,40 +19,51 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
-   Student interface theme: calm study-desk look. Cool grey canvas, white
-   cards, one violet accent (iris) for interactive elements, pill buttons,
-   soft single-layer shadows. Scoped to student pages; teacher UI unaffected.
-   Token names are student-specific so Tailwind defaults used by the teacher
-   UI (shadow-sm, rounded-md, …) are not overridden.
+   Student interface theme ("notebook"): warm peach paper, white cards, ink
+   outlines, papaya marker accent, pastel stickers. All tokens are cp-prefixed
+   so the teacher UI (brand-* tokens, Tailwind defaults) is unaffected.
    --------------------------------------------------------------------------- */
 @theme {
-  --color-iris: #4255ff;
-  --color-iris-dark: #3245e6;
-  --color-ink: #282e3e;
-  --color-deep-indigo: #2e3856;
-  --color-slate-veil: #586380;
-  --color-fog-mist: #939bb4;
-  --color-chalk: #f6f7fb;
-  --color-lilac-wash: #edefff;
-  --color-lilac: #dbdfff;
-  --color-mist-border: #d9dde8;
-  /* Decorative feature-card pastels (illustration backgrounds only) */
-  --color-pastel-cyan: #c7efff;
-  --color-pastel-magenta: #ffd6f3;
-  --color-pastel-peach: #ffe0cc;
+  --color-cp-canvas: #fff3e7;
+  --color-cp-surface: #ffffff;
+  --color-cp-ink: #030302;
+  --color-cp-graphite: #41413f;
+  --color-cp-stone: #bebbba;
+  --color-cp-dim: #8f8b89;
+  --color-cp-papaya: #ff4500;
+  --color-cp-marigold: #fde99b;
+  --color-cp-mint: #9bd8a9;
 
-  --font-student: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-cp-display: "Fraunces", serif;
+  --font-cp-ui: "Geist", system-ui, sans-serif;
+  --font-cp-mono: "Geist Mono", ui-monospace, monospace;
 
-  --shadow-soft: 0 4px 16px 0 rgb(40 46 62 / 0.1);
-  --shadow-press: 0 2px 4px 0 rgb(40 46 62 / 0.1);
+  --shadow-cp-card: rgba(0, 0, 0, 0.01) 0px 50px 40px 0px, rgba(0, 0, 0, 0.02) 0px 50px 40px 0px,
+    rgba(0, 0, 0, 0.05) 0px 20px 40px 0px, rgba(0, 0, 0, 0.08) 0px 3px 10px 0px;
+  --shadow-cp-button: rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px;
 
-  --animate-ping-soft: ping-soft 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
-  @keyframes ping-soft {
-    0% { transform: scale(1); opacity: 0.5; }
-    80%, 100% { transform: scale(1.8); opacity: 0; }
+  --animate-cp-spin: cp-spin 3s linear infinite;
+  --animate-cp-bob: cp-bob 2.4s ease-in-out infinite;
+  @keyframes cp-spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes cp-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
   }
 }
 
+/* Soft, rounded Fraunces letterforms on every display-font element. */
+.cp-soft {
+  font-family: var(--font-cp-display);
+  font-variation-settings: "SOFT" 100;
+}
+
+/* The only gradient in the student theme. */
+.cp-sky {
+  background-image: linear-gradient(160deg, #9ed4ef 0%, #d1eef9 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .motion-safe-only { animation: none !important; }
+  .cp-motion { animation: none !important; }
 }
