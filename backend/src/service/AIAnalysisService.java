@@ -55,7 +55,12 @@ public class AIAnalysisService {
     private final String apiUrl;
     private final String apiKey;
     private final String model;
-    private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    // Force IPv4: some Windows/Java combos stall on IPv6 connects to the
+// provider (curl falls back to IPv4 transparently; Java does not).
+private final HttpClient httpClient = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(15))
+        .executor(java.util.concurrent.Executors.newFixedThreadPool(4))
+        .build();
     private boolean mockFailureArmed = "once".equalsIgnoreCase(System.getenv().getOrDefault("AI_MOCK_FAIL", ""));
 
     public AIAnalysisService() {
