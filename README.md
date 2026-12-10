@@ -50,6 +50,35 @@ mvn package
 java -jar target/classpulse-backend-1.0.0.jar
 ```
 
+On Windows (Git Bash / PowerShell), if AI requests time out, force IPv4 — some
+Windows/Java combinations stall on IPv6 connects to the provider:
+
+```bash
+# load .env, then:
+java -Djava.net.preferIPv4Stack=true -jar target/classpulse-backend-1.0.0.jar 8080
+```
+
+An optional port can be passed as the first argument (default 8080).
+
+### Data persistence
+
+All records are stored in `backend/data/` (five text files: accounts, sessions,
+participants, questions, responses). The backend saves on every change and reloads
+everything at startup — teacher accounts, sessions, questions and responses survive a
+restart; only login tokens expire, so teachers log in again. Deleting the `data/`
+directory resets the system to empty.
+
+### Demo teacher account
+
+A ready-made test teacher is included for markers and demo purposes (data files
+are recreated/seeded per machine, so register a fresh account if it is absent):
+
+| Field    | Value             |
+|----------|-------------------|
+| Name     | Demo Test Account |
+| Email    | demo.test@um.edu.my |
+| Password | classpulse123     |
+
 ### 2. Frontend
 
 ```bash
