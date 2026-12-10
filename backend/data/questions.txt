@@ -38,3 +38,8 @@ q-00048|ses-af65dd0dd84d|mcq|Which keyword creates a constant in Java?|final~sta
 q-00049|ses-af65dd0dd84d|short|What is the default value of an uninitialized int field in Java?|||Answer must state 0 (or 0 as the default value for int instance fields).|pending
 q-00050|ses-7844a20353cd|mcq|What does Arrays.sort() use for primitive int arrays?|Merge sort~Quick sort (dual-pivot)~Bubble sort~Insertion sort|B||ended
 q-00051|ses-c871cd5bbb8e|mcq|Which keyword declares a subclass in Java?|extends~implements~inherits~super|A||ended
+q-demo001|ses-demo0001a|mcq|Which keyword creates a loop that always runs its body at least once?|for~while~do-while~switch|C||ended
+q-demo002|ses-demo0001a|short|In your own words, explain what an array counter is used for.||Counting how many times a condition or value occurs while looping through an array|Must mention counting occurrences during iteration|ended
+q-demo003|ses-demo0002b|mcq|Which of the following correctly declares an array of 10 integers in Java?|int[] a = new int[10];~int a[10];~array<int> a(10);~int a = new int[10];|A||ended
+q-demo004|ses-demo0002b|short|What is the valid index range for an array of length n in Java?||0 to n-1 inclusive|Must state 0 through n-1; watch for off-by-one confusion|ended
+q-demo005|ses-demo0003c|mcq|Which access modifier makes a member visible to subclasses only?|private~protected~public~default|B||active

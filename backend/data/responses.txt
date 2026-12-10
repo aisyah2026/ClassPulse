@@ -80,3 +80,49 @@ rsp-000079|q-00051|ses-c871cd5bbb8e|p-78d67f|A|Somewhat confident|1796899007744|
 rsp-000080|q-00051|ses-c871cd5bbb8e|p-83f18c|B|Not sure|1796899007914|INCORRECT
 rsp-000081|q-00051|ses-c871cd5bbb8e|p-d24fd4|A|Just guessing|1796899008085|CORRECT
 rsp-000082|q-00051|ses-c871cd5bbb8e|p-a08ab6|C|Somewhat confident|1796899008265|INCORRECT
+rsp-200001|q-demo001|ses-demo0001a|p-demo100|C|Very confident|1796308909992|CORRECT
+rsp-200101|q-demo002|ses-demo0001a|p-demo100|counting how often something happens in a loop|Confident|1796308910992|
+rsp-200002|q-demo001|ses-demo0001a|p-demo101|C|Confident|1796308917992|CORRECT
+rsp-200102|q-demo002|ses-demo0001a|p-demo101|to keep track of occurrences|Confident|1796308918992|PARTIAL
+rsp-200003|q-demo001|ses-demo0001a|p-demo102|C|Very confident|1796308925992|CORRECT
+rsp-200103|q-demo002|ses-demo0001a|p-demo102|sorting the array|Confident|1796308926992|PARTIAL
+rsp-200004|q-demo001|ses-demo0001a|p-demo103|A|Just guessing|1796308933992|INCORRECT
+rsp-200104|q-demo002|ses-demo0001a|p-demo103|count occurrences of values|Confident|1796308934992|PARTIAL
+rsp-200005|q-demo001|ses-demo0001a|p-demo104|C|Somewhat confident|1796308941992|CORRECT
+rsp-200105|q-demo002|ses-demo0001a|p-demo104|storing numbers|Confident|1796308942992|PARTIAL
+rsp-200006|q-demo001|ses-demo0001a|p-demo105|B|Confident|1796308949992|INCORRECT
+rsp-200106|q-demo002|ses-demo0001a|p-demo105|counting how many times a condition is true|Confident|1796308950992|PARTIAL
+rsp-200007|q-demo001|ses-demo0001a|p-demo106|C|Very confident|1796308957992|CORRECT
+rsp-200107|q-demo002|ses-demo0001a|p-demo106|find the maximum|Confident|1796308958992|PARTIAL
+rsp-200008|q-demo001|ses-demo0001a|p-demo107|C|Somewhat confident|1796308965992|CORRECT
+rsp-200108|q-demo002|ses-demo0001a|p-demo107|counting frequency of items|Confident|1796308966992|PARTIAL
+rsp-200009|q-demo001|ses-demo0001a|p-demo108|A|Confident|1796308973992|INCORRECT
+rsp-200109|q-demo002|ses-demo0001a|p-demo108|loop counter variable|Confident|1796308974992|PARTIAL
+rsp-200010|q-demo001|ses-demo0001a|p-demo109|C|Very confident|1796308981992|CORRECT
+rsp-200110|q-demo002|ses-demo0001a|p-demo109|tally how many match a value|Confident|1796308982992|PARTIAL
+rsp-200002|q-demo003|ses-demo0002b|p-demo200|A|Very confident|1796481709992|CORRECT
+rsp-200102|q-demo004|ses-demo0002b|p-demo200|0 to n-1|Confident|1796481710992|PARTIAL
+rsp-200003|q-demo003|ses-demo0002b|p-demo201|A|Confident|1796481717992|CORRECT
+rsp-200103|q-demo004|ses-demo0002b|p-demo201|from 0 to n|Confident|1796481718992|PARTIAL
+rsp-200004|q-demo003|ses-demo0002b|p-demo202|B|Very confident|1796481725992|INCORRECT
+rsp-200104|q-demo004|ses-demo0002b|p-demo202|1 to n|Confident|1796481726992|PARTIAL
+rsp-200005|q-demo003|ses-demo0002b|p-demo203|A|Just guessing|1796481733992|CORRECT
+rsp-200105|q-demo004|ses-demo0002b|p-demo203|0 through n-1|Confident|1796481734992|PARTIAL
+rsp-200006|q-demo003|ses-demo0002b|p-demo204|A|Somewhat confident|1796481741992|CORRECT
+rsp-200106|q-demo004|ses-demo0002b|p-demo204|0 to n inclusive|Confident|1796481742992|PARTIAL
+rsp-200007|q-demo003|ses-demo0002b|p-demo205|C|Confident|1796481749992|INCORRECT
+rsp-200107|q-demo004|ses-demo0002b|p-demo205|indices 0..n-1|Confident|1796481750992|PARTIAL
+rsp-200008|q-demo003|ses-demo0002b|p-demo206|A|Very confident|1796481757992|CORRECT
+rsp-200108|q-demo004|ses-demo0002b|p-demo206|0 to n-1|Confident|1796481758992|PARTIAL
+rsp-200009|q-demo003|ses-demo0002b|p-demo207|B|Somewhat confident|1796481765992|INCORRECT
+rsp-200109|q-demo004|ses-demo0002b|p-demo207|1 to n-1|Confident|1796481766992|PARTIAL
+rsp-200010|q-demo003|ses-demo0002b|p-demo208|A|Confident|1796481773992|CORRECT
+rsp-200110|q-demo004|ses-demo0002b|p-demo208|0 to n-1|Confident|1796481774992|PARTIAL
+rsp-200011|q-demo003|ses-demo0002b|p-demo209|A|Very confident|1796481781992|CORRECT
+rsp-200111|q-demo004|ses-demo0002b|p-demo209|0 to n-1|Confident|1796481782992|PARTIAL
+rsp-200012|q-demo005|ses-demo0003c|p-demo300|B|Very confident|1796654509992|CORRECT
+rsp-200013|q-demo005|ses-demo0003c|p-demo301|B|Confident|1796654517992|CORRECT
+rsp-200014|q-demo005|ses-demo0003c|p-demo302|A|Very confident|1796654525992|INCORRECT
+rsp-200015|q-demo005|ses-demo0003c|p-demo303|B|Just guessing|1796654533992|CORRECT
+rsp-200016|q-demo005|ses-demo0003c|p-demo304|B|Somewhat confident|1796654541992|CORRECT
+rsp-200017|q-demo005|ses-demo0003c|p-demo305|C|Confident|1796654549992|INCORRECT

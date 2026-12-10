@@ -26,3 +26,6 @@ ses-76d50422d01d|6WA8US|Disposable error-demo session|WIX1002 Programming|tch-00
 ses-ac32e45b280a|TY6YZF|Disposable error-demo session|WIX1002 Programming|tch-0014|1796871030702|ended
 ses-93f78e3b6fbd|U3NECM|Disposable error-demo session|WIX1002 Programming|tch-0014|1796872107336|ended
 ses-c871cd5bbb8e|VSL5E9|Week 7 — Inheritance|FOP WIX1002|tch-0015|1796898641637|active
+ses-demo0001a|DEMAB|Week 5 - Control Structures Quiz|FOP WIX1002|tch-0016|1796308878992|ended
+ses-demo0002b|DEMCD|Week 6 - Arrays Review|FOP WIX1002|tch-0016|1796481678992|ended
+ses-demo0003c|DEMEF|Live Demo - Inheritance|FOP WIX1002|tch-0016|1796654478992|active
