@@ -21,7 +21,10 @@ npm-debug.log*
 !.env.example
 
 # Runtime data and teacher account information
-backend/data/*
+# Data files ARE tracked: seeded demo data is required so markers can try a
+# working demo account straight from the repository (see README). The data
+# contains only fictional/demo accounts — never commit real credentials here.
+# backend/data/*
 !backend/data/.gitkeep
 
 # IDE and editor files

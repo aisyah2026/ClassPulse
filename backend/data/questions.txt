@@ -1,0 +1,40 @@
+q-00001|ses-4a25eabc448f|mcq|How many times does a do-while loop body run at minimum?|Zero~Exactly one~Depends on the compiler~Infinite|B||ended
+q-00002|ses-4a25eabc448f|short|In your own words, why might a while loop never execute its body?||the loop condition is false on the very first check so the body is skipped|Must mention the condition being false initially; partial credit for mentioning the condition|ended
+q-00003|ses-4a25eabc448f|mcq|Pending question?|a~b~c~d|A||ended
+q-00004|ses-4a25eabc448f|mcq|Audit test question|w~x~y~z|C|note|pending
+q-00005|ses-4a25eabc448f|short|Audit short q||some model answer|rubric text|pending
+q-00006|ses-db8df00bc06c|mcq|what do u eat|mice~rats~cats~birds|A|A|active
+q-00007|ses-4a25eabc448f|mcq|Browser check: which loop tests its condition after the body?|for~while~do-while~switch|C||ended
+q-00008|ses-3574c1cc473a|mcq|What does a compiler do?|Translates source code to machine code~Executes the program directly~Manages memory~Draws the UI|A|A is the classic definition.|ended
+q-00010|ses-3574c1cc473a|mcq|Dup test?|a~b~c~d|A||ended
+q-00011|ses-3fdc1234135b|short|Explain encapsulation||data hiding bundling methods|mention keywords|ended
+q-00012|ses-3fdc1234135b|mcq|What is 2+2?\nLine2 \u with \p pipes \\ and backslash|Four \p four~Five \u five~Six~Seven|A|note here|ended
+q-00013|ses-3fdc1234135b|mcq|Second question|1~2~3~4|B||ended
+q-00016|ses-3fdc1234135b|mcq|x|1~2~3~4|B||active
+q-00020|ses-486939bb4c90|short|Concurrent test?||anything word||ended
+q-00021|ses-486939bb4c90|short|Concurrent test?||anything word||ended
+q-00022|ses-486939bb4c90|short|post-restart q||anything||active
+q-00023|ses-b7d43d86310c|short|Describe π ≈ 3.14? 🧮||circle constant||ended
+q-00024|ses-88cd1c69e9d7|mcq|Launch ok in active session?|a~b~c~d|A||ended
+q-00025|ses-42460adcb83c|mcq|E2E: which loop tests condition after body?|for~while~do-while~switch|C||ended
+q-00026|ses-42460adcb83c|short|E2E: explain a do-while loop||body runs at least once|mentions at-least-once|ended
+q-00027|ses-42460adcb83c|mcq|E2E: one-active rule Q3|a~b~c~d|A||ended
+q-00028|ses-42460adcb83c|short|pending q for ai test||x|x|pending
+q-00029|ses-469c54409fc2|mcq|probe q|a~b~c~d|A||ended
+q-00030|ses-d05ce6963673|mcq|probe q2|a~b~c~d|A||ended
+q-00031|ses-42460adcb83c|short|π \u \p pipe \p \n newline \u tilde 🎉 unicode \p back\\slash \u \u \pdone||π \u \p pipe \p \n newline \u tilde 🎉 unicode \p back\\slash \u \u \pdone|π rubric 🎉 \p \u|pending
+q-00032|ses-e97fce8d4af3|mcq|Which data structure uses FIFO ordering?|Stack~Queue~Tree~Graph|B|Queues are FIFO; stacks are LIFO.|ended
+q-00033|ses-e97fce8d4af3|short|Explain why a queue is FIFO in one sentence.||a queue serves elements in the order they were added, first in first out|must mention order of arrival or first-in-first-out|ended
+q-00034|ses-98203b7b1e5f|mcq|What is the index of the first element of an array in Java?|0~1~-1~Depends on declaration|A||ended
+q-00035|ses-98203b7b1e5f|short|Explain what zero-based indexing means.||array positions start counting from zero, so the first element is at index 0|must mention counting starts at 0|ended
+q-00036|ses-4822920c9d7f|mcq|abc|a~b~c~d|B||ended
+q-00037|ses-4822920c9d7f|short|how to make cake\n||gh|ffd|pending
+q-00038|ses-6fa2fe94f168|mcq|how do u eat|fork~spoon~hand~foot|A|because manners|ended
+q-00039|ses-6fa2fe94f168|short|do u like me|||yes|ended
+q-00040|ses-5c25502f3247|short|i like u||yes|no|ended
+q-00041|ses-5c25502f3247|mcq|U LIKE COFFEE|YES~NO~MABYE~SOMETIMES|A|A|ended
+q-00043|ses-e53372a7add0|mcq|Which of the following correctly declares an array of 10 integers in Java?|int[] a = new int[10];~int a[10];~array<int> a(10);~int a = new int[10];|A||active
+q-00048|ses-af65dd0dd84d|mcq|Which keyword creates a constant in Java?|final~static~const~private|A||ended
+q-00049|ses-af65dd0dd84d|short|What is the default value of an uninitialized int field in Java?|||Answer must state 0 (or 0 as the default value for int instance fields).|pending
+q-00050|ses-7844a20353cd|mcq|What does Arrays.sort() use for primitive int arrays?|Merge sort~Quick sort (dual-pivot)~Bubble sort~Insertion sort|B||ended
+q-00051|ses-c871cd5bbb8e|mcq|Which keyword declares a subclass in Java?|extends~implements~inherits~super|A||ended

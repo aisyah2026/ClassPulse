@@ -70,14 +70,20 @@ directory resets the system to empty.
 
 ### Demo teacher account
 
-A ready-made test teacher is included for markers and demo purposes (data files
-are recreated/seeded per machine, so register a fresh account if it is absent):
+A ready-made test teacher is included for markers and demo purposes. The seeded
+data files in `backend/data/` are committed to this repository so the demo
+account works immediately after cloning.
 
 | Field    | Value             |
 |----------|-------------------|
 | Name     | Demo Test Account |
 | Email    | demo.test@um.edu.my |
 | Password | classpulse123     |
+
+> **Note:** the contents of `backend/data/` are made public **only for judging
+> and assessing purposes**. All accounts and records in the seed data are
+> fictional; no real teacher credentials are stored, and passwords exist only
+> as salted SHA-256 hashes.
 
 ### 2. Frontend
 
